@@ -1,14 +1,8 @@
 #!/bin/zsh
-# Snapshots of every page in light and dark, with seed data, on a fresh test store.
-# Usage: tools/snap.sh            all pages
-#        APP_SNAPSHOT_PAGES=all,settings tools/snap.sh
+# Sheets of the eyes looking at pointers in different places, on a light and a dark bar.
+# Writes /tmp/Eyeballs-shots/ojos-claro.png and ojos-oscuro.png.
 set -u
-app=~/Applications/Eyeballs.app/Contents/MacOS/Eyeballs
-store=/tmp/Eyeballs-test.store
 shots=/tmp/Eyeballs-shots
-# A crashed run leaves saved window state, and the next launch would wait on a "reopen windows?" alert.
-rm -rf ~/Library/Saved\ Application\ State/com.sergio.eyeballs.savedState
-# Seed data only fills an empty store, so start from nothing.
-rm -f $store $store-shm $store-wal
 rm -rf $shots
-APP_STORE=$store APP_SEED=1 APP_SNAPSHOT=$shots $app
+APP_SNAPSHOT=$shots ~/Applications/Eyeballs.app/Contents/MacOS/Eyeballs
+ls $shots

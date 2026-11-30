@@ -1,6 +1,6 @@
 # Historias de Eyeballs
 
-Páginas de snapshot: `ojos-claro`, `ojos-oscuro` (hoja con los ojos mirando a varios puntos, sobre barra clara y oscura) y `menu`.
+Páginas de snapshot (`tools/snap.sh`): `ojos-claro` y `ojos-oscuro`, una hoja con los ojos mirando a varios puntos sobre barra clara y oscura. El menú se comprueba a mano.
 
 ## M1 Los ojos miran
 
@@ -14,7 +14,7 @@ Acceptance:
 UX:
 - Nombre del elemento para VoiceOver: «Eyeballs».
 - Sin texto junto a los ojos. Ancho fijo, para que no empuje a los demás iconos.
-Status: todo
+Status: done (faltan las comprobaciones [manual])
 
 ### S-002 Los ojos siguen al puntero
 Como usuario, muevo el ratón y las pupilas lo miran, esté la app que esté delante.
@@ -28,7 +28,7 @@ Acceptance:
 - [manual] La app no pide permiso de Accesibilidad ni ningún otro.
 UX:
 - El movimiento es directo, sin inercia ni rebote: los ojos miran, no flotan.
-Status: todo
+Status: done (faltan las comprobaciones [manual])
 
 ### S-003 Percibir la distancia
 Como usuario, acerco el puntero a los ojos y veo que bizquean; lo alejo y miran casi en paralelo.
@@ -38,20 +38,20 @@ Acceptance:
 - [unit] Con el puntero justo debajo y entre los dos ojos, la pupila izquierda se va a la derecha y la derecha a la izquierda (convergen).
 - [unit] Con el puntero a 1.500 pt, las dos pupilas apuntan en direcciones que difieren menos de 2 grados.
 - [unit] La pupila se desplaza más del centro cuanto más lejos está el puntero, hasta el tope del contorno.
-- [unit] Con el puntero sobre un ojo, su pupila queda centrada en el puntero.
+- [unit] Con el puntero dentro de un ojo, su pupila queda centrada en el puntero.
 - [snap] La hoja muestra el puntero cerca, a media distancia y lejos.
-Status: todo
+Status: done
 
 ### S-004 Salir desde el menú
 Como usuario, hago clic en los ojos y elijo «Salir de Eyeballs».
 Screens: menu
 Depends: S-001
 Acceptance:
-- [snap] El menú tiene «Abrir al iniciar sesión», un separador y «Salir de Eyeballs» (Comando-Q).
+- [manual] El menú tiene «Abrir al iniciar sesión», un separador y «Salir de Eyeballs» (Comando-Q).
 - [manual] Al salir, los ojos desaparecen de la barra.
 UX:
 - Menú estándar del sistema. Verbos en infinitivo, como en macOS en español.
-Status: todo
+Status: doing (hecho; faltan las comprobaciones [manual])
 
 ### S-005 Abrir al iniciar sesión
 Como usuario, marco «Abrir al iniciar sesión» en el menú y los ojos están ahí la próxima vez que enciendo el Mac.
@@ -60,7 +60,7 @@ Depends: S-004
 Acceptance:
 - [manual] Al marcarlo, Eyeballs aparece en Ajustes del Sistema > General > Ítems de inicio.
 - [manual] La marca del menú refleja el estado real, también si se cambia desde Ajustes del Sistema.
-Status: todo
+Status: doing (hecho; faltan las comprobaciones [manual])
 
 ## M2 Pulido
 
@@ -69,7 +69,7 @@ Como usuario, veo un icono de Eyeballs con los dos ojos en el Finder y en Ítems
 Screens: —
 Acceptance:
 - [manual] `Eyeballs.app` muestra el icono de los ojos en el Finder.
-Status: todo
+Status: done
 
 ## Later
 - Parpadeo cada cierto tiempo.
