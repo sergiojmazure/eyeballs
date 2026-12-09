@@ -10,7 +10,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var isFast = false
     private var moods = MoodEngine()
     private var blinker = Blinker()
-    private var pose = EyePose.open
+    private var poses = EyePoses.open
+    /// The last place a mood sent the pupils, how much of it is showing, and when it began.
+    private var gazeStyle = GazeStyle.follow
+    private var gazeAmount: CGFloat = 0
+    private var gazeStart: TimeInterval = 0
     private var lastTick: TimeInterval?
     private let loginItem = NSMenuItem(title: "Abrir al iniciar sesión", action: #selector(toggleLogin), keyEquivalent: "")
 
@@ -82,16 +86,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lastTick = now
 
         let mood = moods.update(pointer: pointer, eyes: eyes.centerOnScreen ?? pointer, now: now)
-        pose = pose.approaching(mood.pose, dt: dt)
-        var shown = pose
-        if mood == .asleep {
+        poses = poses.approaching(mood.poses, dt: dt)
+        var shown = poses
+        if mood == .asleep || mood == .winking {
             blinker.rest(at: now)
         } else {
-            shown = pose.blinking(blinker.closure(at: now))
+            shown = poses.blinking(blinker.closure(at: now))
         }
 
-        let changed = eyes.show(pointer: pointer, pose: shown)
-        if changed || blinker.isBlinking || pose != mood.pose {
+        // Ease the pupils toward wherever the mood sends them, and back to the pointer after.
+        if mood.gaze != .follow, mood.gaze != gazeStyle || gazeAmount == 0 {
+            gazeStyle = mood.gaze
+            gazeStart = now
+        }
+        let target: CGFloat = mood.gaze == .follow ? 0 : 1
+        gazeAmount += (target - gazeAmount) * CGFloat(1 - exp(-dt / 0.15))
+        if abs(target - gazeAmount) < 0.01 { gazeAmount = target }
+
+        let changed = eyes.show(
+            pointer: pointer, poses: shown,
+            style: gazeStyle, styleAmount: gazeAmount, styleElapsed: now - gazeStart)
+        if changed || blinker.isBlinking || poses != mood.poses || gazeAmount != target {
             lastMove = Date()
             setRate(fast: true)
         } else if isFast, Date().timeIntervalSince(lastMove) > 2 {
@@ -100,6 +115,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     // MARK: Open at login
+
+    /// A click on the eyes opens the menu: they wink back.
+    func menuWillOpen(_ menu: NSMenu) {
+        moods.wink(now: ProcessInfo.processInfo.systemUptime)
+        setRate(fast: true)
+    }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off

@@ -128,7 +128,8 @@ private struct Session {
     #expect(session.wait(30) == .calm)
     #expect(session.wait(31) == .drowsy)
     #expect(session.wait(120) == .asleep)
-    #expect(session.move(to: CGPoint(x: 420, y: 310), over: 0.5) == .calm)
+    #expect(session.move(to: CGPoint(x: 420, y: 310), over: 0.5) == .happy)
+    #expect(session.wait(3) == .calm)
 }
 
 @Test func blinksComeEveryFewSecondsAndAreQuick() {
@@ -156,7 +157,7 @@ private struct Session {
 
 @Test func posesEaseTowardTheirTarget() {
     var pose = EyePose.open
-    let target = Mood.annoyed.pose
+    let target = Mood.annoyed.poses.left
     for _ in 0..<60 { pose = pose.approaching(target, dt: 1.0 / 60) }
     #expect(pose == target)
     let halfway = EyePose.open.approaching(target, dt: 0.05)
@@ -165,15 +166,89 @@ private struct Session {
 
 @Test func aFullBlinkShutsEveryPoseAndSleepIsShut() {
     for mood in Mood.allCases {
-        #expect(mood.pose.blinking(1).isClosed)
-        #expect(mood.pose.blinking(0) == mood.pose)
+        #expect(mood.poses.blinking(1).left.isClosed && mood.poses.blinking(1).right.isClosed)
+        #expect(mood.poses.blinking(0) == mood.poses)
     }
-    #expect(Mood.asleep.pose.isClosed)
-    #expect(!Mood.drowsy.pose.isClosed)
+    #expect(Mood.asleep.poses.left.isClosed)
+    #expect(!Mood.drowsy.poses.left.isClosed)
 }
 
 @Test func aWiderEyeStillHoldsItsPupil() {
     let geometry = EyeGeometry()
-    let pose = Mood.surprised.pose
+    let pose = Mood.surprised.poses.left
     #expect(geometry.travel(eyeScale: pose.eyeScale, pupilScale: pose.pupilScale) > geometry.travel)
+}
+
+@Test func aClickGetsAWinkWithOneEyeOnly() {
+    var session = Session()
+    session.wait(1)
+    session.engine.wink(now: session.now)
+    #expect(session.wait(0.2) == .winking)
+    #expect(session.wait(1) == .calm)
+    let poses = Mood.winking.poses
+    #expect(poses.right.isClosed && !poses.left.isClosed)
+}
+
+@Test func goingRoundAndRoundMakesTheEyesDizzyNotSmug() {
+    var session = Session()
+    let center = CGPoint(x: 500, y: 400)
+    session.move(to: CGPoint(x: center.x + 120, y: center.y), over: 0.3)
+    // Three turns, one a second.
+    for step in 1...180 {
+        let angle = Double(step) / 60 * 2 * .pi
+        session.pointer = CGPoint(x: center.x + cos(angle) * 120, y: center.y + sin(angle) * 120)
+        session.tick()
+    }
+    #expect(session.seen.contains("dizzy"))
+    #expect(!session.seen.contains("smug"))
+    #expect(session.wait(4) == .calm)
+}
+
+@Test func shakingIsNotDizziness() {
+    var session = Session()
+    for _ in 0..<8 {
+        session.move(to: CGPoint(x: 520, y: 300), over: 0.1)
+        session.move(to: CGPoint(x: 400, y: 300), over: 0.1)
+    }
+    #expect(!session.seen.contains("dizzy"))
+}
+
+@Test func staringAtTheEyesMakesThemShy() {
+    var session = Session()
+    session.move(to: CGPoint(x: session.eyes.x + 5, y: session.eyes.y - 3), over: 1)
+    #expect(session.wait(2) == .calm)
+    #expect(session.wait(1.5) == .shy)
+    #expect(Mood.shy.gaze == .away)
+    session.move(to: CGPoint(x: 400, y: 300), over: 1)
+    #expect(session.wait(5) == .calm)
+}
+
+@Test func creepingUpOnTheEyesMakesThemSkeptical() {
+    var session = Session()
+    session.pointer = CGPoint(x: session.eyes.x - 200, y: session.eyes.y - 60)
+    session.wait(1)
+    #expect(session.move(to: CGPoint(x: session.eyes.x - 60, y: session.eyes.y - 30), over: 2.5) == .skeptical)
+    let poses = Mood.skeptical.poses
+    #expect(poses.left.upperLid > poses.right.upperLid)
+}
+
+@Test func rushingAtTheEyesIsNotCreeping() {
+    var session = Session()
+    session.pointer = CGPoint(x: session.eyes.x - 300, y: session.eyes.y - 100)
+    session.wait(1)
+    session.move(to: CGPoint(x: session.eyes.x - 60, y: session.eyes.y - 30), over: 0.3)
+    session.wait(2)
+    #expect(!session.seen.contains("skeptical"))
+}
+
+@Test func dizzyPupilsStayInsideAndGoOppositeWays() {
+    let travel = EyeGeometry().travel
+    for step in 0..<60 {
+        let elapsed = Double(step) / 60
+        let left = Gaze.styledOffset(.spin, isLeft: true, elapsed: elapsed, travel: travel)
+        let right = Gaze.styledOffset(.spin, isLeft: false, elapsed: elapsed, travel: travel)
+        #expect((left.dx * left.dx + left.dy * left.dy).squareRoot() <= travel)
+        #expect(abs(left.dx + right.dx) < 0.0001 && abs(left.dy - right.dy) < 0.0001)
+    }
+    #expect(Gaze.styledOffset(.follow, isLeft: true, elapsed: 1, travel: travel) == .zero)
 }

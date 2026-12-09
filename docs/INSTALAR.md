@@ -44,7 +44,7 @@ se abre con doble clic.
 ## 3. Usarla
 
 - Los ojos siguen al puntero sin hacer nada más. No piden ningún permiso.
-- Parpadean solos y a veces reaccionan: se asombran con un tirón brusco del ratón, se enfadan si se les hace bizquear dos veces seguidas, miran con suficiencia si se agita el ratón y se duermen cuando lleva un rato quieto.
+- Parpadean solos y a veces reaccionan a cómo mueve el ratón. Se asombran con un tirón brusco, se enfadan si se les hace bizquear dos veces seguidas, miran con suficiencia si lo agita, se marean si da vueltas, apartan la mirada si deja el puntero encima y desconfían si se acerca despacio. Se duermen cuando el ratón lleva un rato quieto, se alegran al despertar y guiñan al hacer clic en ellos.
 - Para cambiarlos de sitio en la barra, mantenga pulsada la tecla Comando y
   arrástrelos.
 - Haga clic en los ojos para **Abrir al iniciar sesión** o **Salir de

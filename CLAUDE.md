@@ -5,7 +5,7 @@ AppKit, solo barra de menús (`LSUIElement`), sin ventana, sin datos y sin red.
 
 ## Layout
 
-- `Sources/EyeballsKit/` la lógica, sin AppKit: `Gaze.swift` (tamaños del ojo y dónde cae cada pupila) y `Expression.swift` (`Mood`, `EyePose`, `MoodEngine` que decide la expresión según el ratón, y `Blinker`). Tests en `Tests/EyeballsKitTests/`.
+- `Sources/EyeballsKit/` la lógica, sin AppKit: `Gaze.swift` (tamaños del ojo y dónde cae cada pupila) y `Expression.swift` (`Mood`, `EyePose` y `EyePoses` con una pose por ojo, `GazeStyle` para cuando una expresión mueve las pupilas por su cuenta, `MoodEngine` que decide la expresión según el ratón, y `Blinker`). Tests en `Tests/EyeballsKitTests/`.
 - `Sources/Eyeballs/` la app: `AppDelegate.swift` (elemento de barra, menú, temporizador, inicio de sesión), `EyesView.swift` (vista dentro del botón), `EyesRenderer.swift` (dibujo), `Snapshot.swift`, `main.swift`.
 - `Package.swift` un paquete Swift. No hay proyecto de Xcode.
 - `build.sh` compila, firma e instala `~/Applications/Eyeballs.app`. `tools/make_dmg.sh` genera `dist/Eyeballs-<versión>.dmg` para repartir.
@@ -23,7 +23,7 @@ AppKit, solo barra de menús (`LSUIElement`), sin ventana, sin datos y sin red.
 
 - El puntero se lee con `NSEvent.mouseLocation` en un temporizador (60 Hz en movimiento, 8 Hz en reposo). No usar event taps ni monitores globales: piden permisos.
 - Toda la matemática de la mirada y de las expresiones vive en `EyeballsKit` y lleva test. La vista solo convierte coordenadas y dibuja.
-- Las expresiones son cambios pequeños de párpados y tamaño, duran pocos segundos y tienen pausa mínima entre repeticiones (`MoodEngine.Tuning`). Una expresión nueva es un caso de `Mood` con su `pose`, su disparador con test y su celda en `Snapshot.swift`.
+- Las expresiones son cambios pequeños de párpados y tamaño, duran pocos segundos y tienen pausa mínima entre repeticiones (`MoodEngine.Tuning`). Una expresión nueva es un caso de `Mood` con sus `poses`, su disparador con test y su celda en `Snapshot.swift`.
 - `EYEBALLS_REPORT=1 ~/Applications/Eyeballs.app/Contents/MacOS/Eyeballs` imprime dónde quedó el elemento en la barra y si es visible (en un MacBook la muesca puede taparlo).
 - Las proporciones del ojo salen de `docs/reference/ojos.jpg`; se cambian en `EyeGeometry`.
 - Textos del menú en español, con los nombres de `docs/GLOSSARY.md`.

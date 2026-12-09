@@ -6,15 +6,15 @@ enum EyesRenderer {
     /// - Parameters:
     ///   - rect: area to center the eyes in, in the current context's points.
     ///   - offsets: each pupil's offset from its eye's center.
-    ///   - pose: lids and sizes, with any blink already applied.
+    ///   - poses: lids and sizes of each eye, with any blink already applied.
     ///   - darkBar: true on a dark menu bar, where a black outline would vanish.
     static func draw(
         in rect: CGRect, geometry: EyeGeometry, offsets: (left: CGVector, right: CGVector),
-        pose: EyePose = .open, darkBar: Bool
+        poses: EyePoses = .open, darkBar: Bool
     ) {
         let centers = geometry.centers(in: rect)
-        drawEye(at: centers.left, offset: offsets.left, inner: 1, geometry: geometry, pose: pose, darkBar: darkBar)
-        drawEye(at: centers.right, offset: offsets.right, inner: -1, geometry: geometry, pose: pose, darkBar: darkBar)
+        drawEye(at: centers.left, offset: offsets.left, inner: 1, geometry: geometry, pose: poses.left, darkBar: darkBar)
+        drawEye(at: centers.right, offset: offsets.right, inner: -1, geometry: geometry, pose: poses.right, darkBar: darkBar)
     }
 
     /// - Parameter inner: +1 when the nose side is to the right of this eye, -1 when it is to the left.
@@ -37,7 +37,9 @@ enum EyesRenderer {
         func opening(inset: CGFloat) -> NSBezierPath {
             let path = NSBezierPath()
             path.move(to: CGPoint(x: center.x - reach, y: lower + inset))
-            path.line(to: CGPoint(x: center.x + reach, y: lower + inset))
+            // A smile lifts the middle of the lower lid. The control point sits at twice the rise.
+            path.curve(to: CGPoint(x: center.x + reach, y: lower + inset),
+                       controlPoint: CGPoint(x: center.x, y: lower + inset + pose.cheek * height * 2))
             path.line(to: CGPoint(x: center.x + reach, y: upperEdge(at: 1) - inset))
             path.line(to: CGPoint(x: center.x - reach, y: upperEdge(at: -1) - inset))
             path.close()

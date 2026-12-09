@@ -6,17 +6,19 @@ import EyeballsKit
 /// expression, then quits.
 enum Snapshot {
     private static let down = CGVector(dx: -120, dy: -400)
-    private static let poses: [(String, EyePose)] = [
-        ("parpadeo 50 %", EyePose.open.blinking(0.5)), ("parpadeo 100 %", EyePose.open.blinking(1)),
-        ("asombro", Mood.surprised.pose), ("enfado", Mood.annoyed.pose),
-        ("suficiencia", Mood.smug.pose), ("sueño", Mood.drowsy.pose),
-        ("sueño + parpadeo", Mood.drowsy.pose.blinking(0.6)), ("dormido", Mood.asleep.pose),
-        ("enfado, bizco", Mood.annoyed.pose), ("asombro, lejos", Mood.surprised.pose),
-        ("suficiencia, arriba", Mood.smug.pose), ("enfado, derecha", Mood.annoyed.pose),
+    /// Label, poses, and for moods that move the pupils themselves, the style and its moment.
+    private static let poses: [(String, EyePoses, GazeStyle, TimeInterval)] = [
+        ("parpadeo 50 %", EyePoses.open.blinking(0.5), .follow, 0), ("parpadeo 100 %", EyePoses.open.blinking(1), .follow, 0),
+        ("asombro", Mood.surprised.poses, .follow, 0), ("enfado", Mood.annoyed.poses, .follow, 0),
+        ("suficiencia", Mood.smug.poses, .follow, 0), ("sueño", Mood.drowsy.poses, .follow, 0),
+        ("dormido", Mood.asleep.poses, .follow, 0), ("guiño", Mood.winking.poses, .follow, 0),
+        ("alegría", Mood.happy.poses, .ahead, 0), ("timidez", Mood.shy.poses, .away, 0),
+        ("escepticismo", Mood.skeptical.poses, .follow, 0), ("mareo", Mood.dizzy.poses, .spin, 0.1),
+        ("mareo, después", Mood.dizzy.poses, .spin, 0.35), ("alegría + parpadeo", Mood.happy.poses.blinking(0.5), .ahead, 0),
     ]
     private static let poseTargets: [Int: CGVector] = [
-        8: CGVector(dx: 0, dy: -14), 9: CGVector(dx: 900, dy: -300),
-        10: CGVector(dx: 100, dy: 500), 11: CGVector(dx: 600, dy: -60),
+        7: CGVector(dx: 0, dy: -14), 8: CGVector(dx: -300, dy: -200), 9: CGVector(dx: 0, dy: 0),
+        10: CGVector(dx: -60, dy: -30),
     ]
 
     private static let cases: [(String, CGVector)] = [
@@ -38,8 +40,8 @@ enum Snapshot {
         let geometry = EyeGeometry()
         let scale: CGFloat = 6, columns = 6
         let cell = CGSize(width: 60, height: 44)
-        let all: [(String, CGVector, EyePose)] = cases.map { ($0.0, $0.1, EyePose.open) }
-            + poses.enumerated().map { ($1.0, poseTargets[$0] ?? down, $1.1) }
+        let all: [(String, CGVector, EyePoses, GazeStyle, TimeInterval)] = cases.map { ($0.0, $0.1, .open, .follow, 0) }
+            + poses.enumerated().map { ($1.0, poseTargets[$0] ?? down, $1.1, $1.2, $1.3) }
         let rows = (all.count + columns - 1) / columns
         let strip: CGFloat = 0
         let size = CGSize(width: cell.width * CGFloat(columns), height: cell.height * CGFloat(rows) + strip)
@@ -63,11 +65,13 @@ enum Snapshot {
             let eyesRect = frame.insetBy(dx: 0, dy: 6).offsetBy(dx: 0, dy: 4)
             let centers = geometry.centers(in: eyesRect)
             let pointer = CGPoint(x: eyesRect.midX + item.1.dx, y: eyesRect.midY + item.1.dy)
-            let travel = geometry.travel(eyeScale: item.2.eyeScale, pupilScale: item.2.pupilScale)
-            let offsets = (
-                left: Gaze.pupilOffset(eye: centers.left, pointer: pointer, travel: travel),
-                right: Gaze.pupilOffset(eye: centers.right, pointer: pointer, travel: travel))
-            EyesRenderer.draw(in: eyesRect, geometry: geometry, offsets: offsets, pose: item.2, darkBar: dark)
+            func aim(_ center: CGPoint, _ pose: EyePose, isLeft: Bool) -> CGVector {
+                let travel = geometry.travel(eyeScale: pose.eyeScale, pupilScale: pose.pupilScale)
+                if item.3 != .follow { return Gaze.styledOffset(item.3, isLeft: isLeft, elapsed: item.4, travel: travel) }
+                return Gaze.pupilOffset(eye: center, pointer: pointer, travel: travel)
+            }
+            let offsets = (left: aim(centers.left, item.2.left, isLeft: true), right: aim(centers.right, item.2.right, isLeft: false))
+            EyesRenderer.draw(in: eyesRect, geometry: geometry, offsets: offsets, poses: item.2, darkBar: dark)
             let label = NSAttributedString(string: item.0, attributes: [.font: NSFont.systemFont(ofSize: 5), .foregroundColor: ink])
             label.draw(at: CGPoint(x: frame.midX - label.size().width / 2, y: frame.minY + 2))
         }

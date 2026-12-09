@@ -125,6 +125,47 @@ Acceptance:
 - [manual] Si el usuario los arrastra con Comando, se quedan donde los deja.
 Status: done (falta comprobar el arrastre)
 
+### S-013 Los ojos guiñan al hacer clic
+Como usuario, hago clic en los ojos para abrir el menú y me guiñan.
+Acceptance:
+- [unit] El guiño dura medio segundo y cierra solo el ojo derecho.
+- [snap] Un ojo abierto y el otro como línea fina.
+- [manual] Se ve al abrir el menú.
+Status: done (falta la comprobación [manual])
+
+### S-014 Los ojos se alegran al despertar
+Como usuario, muevo el ratón después de que los ojos se hayan dormido y sonríen un par de segundos.
+Acceptance:
+- [unit] El primer movimiento tras estar dormidos da alegría durante 2,5 s; después, calma.
+- [snap] Párpado inferior en arco y pupilas mirando al frente.
+- [manual] Se ve al volver tras tres minutos sin tocar el ratón.
+Status: done (falta la comprobación [manual])
+
+### S-015 Los ojos se marean si el ratón da vueltas
+Como usuario, hago círculos con el ratón y las pupilas giran descoordinadas un momento.
+Acceptance:
+- [unit] Dos vueltas en 3 s dan mareo durante 2,5 s, y no suficiencia. Agitar de lado a lado no marea. No se repite antes de 30 s.
+- [unit] Las pupilas giran en sentidos opuestos sin salirse del contorno.
+- [snap] Dos momentos del mareo.
+- [manual] Se ve al hacer círculos.
+Status: done (falta la comprobación [manual])
+
+### S-016 Los ojos apartan la mirada si se les mira fijamente
+Como usuario, dejo el puntero quieto sobre los ojos y, a los tres segundos, miran hacia otro lado.
+Acceptance:
+- [unit] Tres segundos a menos de 22 pt dan timidez durante 4 s. No se repite antes de 20 s.
+- [snap] Pupilas hacia un lado y párpados algo bajados.
+- [manual] Se ve al dejar el puntero encima.
+Status: done (falta la comprobación [manual])
+
+### S-017 Los ojos desconfían si el puntero se acerca despacio
+Como usuario, acerco el puntero muy despacio a los ojos y uno de ellos se entorna.
+Acceptance:
+- [unit] Acercarse 30 pt en un segundo, a menos de 400 pt/s, hasta quedar a entre 40 y 110 pt, da escepticismo durante 3 s. Llegar deprisa no. No se repite antes de 30 s.
+- [snap] Un ojo entornado y el otro algo más abierto.
+- [manual] Se ve al acercarse despacio.
+Status: done (falta la comprobación [manual])
+
 ## Later
 - Reacción al clic (los ojos se abren más).
 
