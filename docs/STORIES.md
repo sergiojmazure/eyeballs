@@ -8,7 +8,7 @@ Páginas de snapshot (`tools/snap.sh`): `ojos-claro` y `ojos-oscuro`, una hoja c
 Como usuario, abro Eyeballs y veo dos ojos en la zona derecha de la barra de menús; no aparece ventana ni icono en el Dock.
 Screens: ojos-claro, ojos-oscuro
 Acceptance:
-- [snap] Dos ojos como los de `docs/reference/ojos.jpg`: contorno grueso, esclerótica blanca, pupila negra con brillo blanco arriba a la derecha.
+- [snap] Dos ojos como los del dibujo de referencia: contorno grueso, esclerótica blanca, pupila negra con brillo blanco arriba a la derecha.
 - [snap] En barra oscura el contorno es claro y los ojos se distinguen igual de bien.
 - [manual] La app no sale en el Dock ni en el selector Comando-Tab.
 UX:

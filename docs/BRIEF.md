@@ -26,7 +26,7 @@ Clic en los ojos: menú con «Abrir al iniciar sesión» y «Salir».
 Elemento de barra de menús (`NSStatusItem`). Posición global del puntero leída con `NSEvent.mouseLocation`, que no pide permisos de Accesibilidad. Inicio de sesión con `SMAppService`.
 
 ## Reference
-Dibujo de Sergio: `docs/reference/ojos.jpg`. Dos círculos con contorno negro grueso, esclerótica blanca, pupila negra y un brillo blanco arriba a la derecha de la pupila.
+Un dibujo de referencia que eligió Sergio (`docs/reference/ojos.jpg`, fuera del repositorio). Dos círculos con contorno negro grueso, esclerótica blanca, pupila negra y un brillo blanco arriba a la derecha de la pupila.
 
 ## Look
 Propio: los ojos del dibujo de referencia, redibujados en vector a la altura de la barra (unos 18 pt). En barra oscura el contorno pasa a claro para que se sigan viendo; la esclerótica es siempre blanca y la pupila negra. Decidido por el agente.

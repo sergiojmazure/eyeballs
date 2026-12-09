@@ -10,7 +10,7 @@ AppKit, solo barra de menús (`LSUIElement`), sin ventana, sin datos y sin red.
 - `Package.swift` un paquete Swift. No hay proyecto de Xcode.
 - `build.sh` compila, firma e instala `~/Applications/Eyeballs.app`. `tools/make_dmg.sh` genera `dist/Eyeballs-<versión>.dmg` para repartir.
 - `Icon/AppIcon.icon` el icono (Icon Composer: JSON y capas SVG). `tools/icon_review.sh` renderiza todas sus variantes.
-- `docs/` brief, historias, glosario y el dibujo de referencia.
+- `docs/` brief, historias, glosario y la hoja de poses. El dibujo de referencia (`docs/reference/`) no está en git.
 
 ## Build and check
 
@@ -25,7 +25,7 @@ AppKit, solo barra de menús (`LSUIElement`), sin ventana, sin datos y sin red.
 - Toda la matemática de la mirada y de las expresiones vive en `EyeballsKit` y lleva test. La vista solo convierte coordenadas y dibuja.
 - Las expresiones son cambios pequeños de párpados y tamaño, duran pocos segundos y tienen pausa mínima entre repeticiones (`MoodEngine.Tuning`). Una expresión nueva es un caso de `Mood` con sus `poses`, su disparador con test y su celda en `Snapshot.swift`.
 - `EYEBALLS_REPORT=1 ~/Applications/Eyeballs.app/Contents/MacOS/Eyeballs` imprime dónde quedó el elemento en la barra y si es visible (en un MacBook la muesca puede taparlo).
-- Las proporciones del ojo salen de `docs/reference/ojos.jpg`; se cambian en `EyeGeometry`.
+- Las proporciones del ojo salen del dibujo de referencia; se cambian en `EyeGeometry`.
 - Textos del menú en español, con los nombres de `docs/GLOSSARY.md`.
 
 ## Git
