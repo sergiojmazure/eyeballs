@@ -135,7 +135,7 @@ private struct Session {
     var blinker = Blinker(generator: SeededGenerator(state: 7))
     var starts: [TimeInterval] = [], wasShut = false, reachedShut = false
     var began: TimeInterval?, longest: TimeInterval = 0
-    for tick in 0..<(120 * 60) {
+    for tick in 0..<(240 * 60) {
         let now = Double(tick) / 60
         let closure = blinker.closure(at: now)
         #expect(closure >= 0 && closure <= 1)
@@ -146,12 +146,12 @@ private struct Session {
     }
     #expect(reachedShut)
     #expect(longest < 0.3)
-    // Two minutes hold roughly 17 to 48 blinks at one every 2.5 to 7 seconds.
+    // Four minutes hold roughly 17 to 48 blinks at one every 5 to 14 seconds.
     #expect(starts.count >= 15 && starts.count <= 60)
     let gaps = zip(starts, starts.dropFirst()).map { $1 - $0 }
-    #expect(gaps.allSatisfy { $0 <= 7.5 })
+    #expect(gaps.allSatisfy { $0 <= 14.5 })
     // A gap is either a double blink or a normal pause, never in between.
-    #expect(gaps.allSatisfy { $0 < 0.6 || $0 >= 2.5 })
+    #expect(gaps.allSatisfy { $0 < 0.6 || $0 >= 5 })
 }
 
 @Test func posesEaseTowardTheirTarget() {

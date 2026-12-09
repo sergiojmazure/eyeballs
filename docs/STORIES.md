@@ -78,7 +78,7 @@ Páginas de snapshot: las dos filas inferiores de `ojos-claro` y `ojos-oscuro`.
 ### S-007 Los ojos parpadean
 Como usuario, veo que los ojos parpadean de vez en cuando, como los de una persona.
 Acceptance:
-- [unit] Entre parpadeos pasan de 2,5 a 7 segundos; a veces hay dos seguidos.
+- [unit] Entre parpadeos pasan de 5 a 14 segundos (la mitad de frecuencia que una persona, a petición de Sergio); a veces hay dos seguidos.
 - [unit] Un parpadeo dura menos de 0,3 segundos y llega a cerrar el ojo.
 - [snap] La hoja muestra el parpadeo a medias y el ojo cerrado como una línea fina.
 - [manual] El parpadeo se ve en la barra con el puntero quieto.

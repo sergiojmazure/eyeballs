@@ -196,10 +196,10 @@ public struct MoodEngine: Sendable {
     }
 }
 
-/// Blinks at a human pace: every few seconds, now and then twice in a row.
+/// Blinks at an unhurried pace, about half as often as a person, now and then twice in a row.
 public struct Blinker<Generator: RandomNumberGenerator> {
     /// Seconds between blinks.
-    public var interval: ClosedRange<TimeInterval> = 2.5...7
+    public var interval: ClosedRange<TimeInterval> = 5...14
     public var doubleBlinkChance = 0.12
     public static var closeTime: TimeInterval { 0.07 }
     public static var holdTime: TimeInterval { 0.03 }
