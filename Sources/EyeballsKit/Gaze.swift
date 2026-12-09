@@ -20,7 +20,12 @@ public struct EyeGeometry: Sendable, Equatable {
     public var width: CGFloat { diameter * 2 + gap }
 
     /// How far the pupil's center can move from the eye's center and stay inside the outline.
-    public var travel: CGFloat { diameter / 2 - stroke - pupilDiameter / 2 - 0.3 }
+    public var travel: CGFloat { travel(eyeScale: 1, pupilScale: 1) }
+
+    /// The same for an eye and a pupil drawn larger or smaller than normal.
+    public func travel(eyeScale: CGFloat, pupilScale: CGFloat) -> CGFloat {
+        max(0, diameter * eyeScale / 2 - stroke - pupilDiameter * pupilScale / 2 - 0.3)
+    }
 
     /// Centers of the left and right eye, centered in `rect`.
     public func centers(in rect: CGRect) -> (left: CGPoint, right: CGPoint) {

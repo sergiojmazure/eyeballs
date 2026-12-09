@@ -23,7 +23,7 @@ la bloquea la primera vez. Solo hay que autorizarla una vez.
 4. Confirme con **Abrir igualmente** y escriba su contraseña del Mac o use
    Touch ID.
 
-Los ojos aparecen en la barra de menús, a la izquierda del resto de iconos.
+Los ojos aparecen en la barra de menús, cerca del reloj.
 A partir de ahora la app se abre con normalidad.
 
 El botón «Abrir igualmente» solo está disponible durante una hora después
@@ -44,6 +44,7 @@ se abre con doble clic.
 ## 3. Usarla
 
 - Los ojos siguen al puntero sin hacer nada más. No piden ningún permiso.
+- Parpadean solos y a veces reaccionan: se asombran con un tirón brusco del ratón, se enfadan si se les hace bizquear dos veces seguidas, miran con suficiencia si se agita el ratón y se duermen cuando lleva un rato quieto.
 - Para cambiarlos de sitio en la barra, mantenga pulsada la tecla Comando y
   arrástrelos.
 - Haga clic en los ojos para **Abrir al iniciar sesión** o **Salir de

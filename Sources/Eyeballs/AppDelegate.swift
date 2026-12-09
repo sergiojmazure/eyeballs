@@ -1,4 +1,5 @@
 import AppKit
+import EyeballsKit
 import ServiceManagement
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -7,9 +8,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var timer: Timer?
     private var lastMove = Date()
     private var isFast = false
+    private var moods = MoodEngine()
+    private var blinker = Blinker()
+    private var pose = EyePose.open
+    private var lastTick: TimeInterval?
     private let loginItem = NSMenuItem(title: "Abrir al iniciar sesión", action: #selector(toggleLogin), keyEquivalent: "")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // A new item goes to the far left of the others, where a MacBook's notch can hide it.
+        // Until the user drags it somewhere, ask for a place near the clock instead.
+        let positionKey = "NSStatusItem Preferred Position Eyeballs"
+        if UserDefaults.standard.object(forKey: positionKey) == nil {
+            UserDefaults.standard.set(220, forKey: positionKey)
+        }
         let item = NSStatusBar.system.statusItem(withLength: eyes.geometry.width + 10)
         item.autosaveName = "Eyeballs"
         if let button = item.button {
@@ -21,6 +32,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.menu = makeMenu()
         statusItem = item
         setRate(fast: true)
+        // EYEBALLS_REPORT=1 prints where the eyes landed, to check a build without looking at the screen.
+        if ProcessInfo.processInfo.environment["EYEBALLS_REPORT"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                let window = self?.statusItem?.button?.window
+                let screen = window?.screen
+                print("eyes:", window?.frame ?? .zero, "visible:", window?.occlusionState.contains(.visible) ?? false)
+                print("screen:", screen?.frame ?? .zero, "notch left:", screen?.auxiliaryTopLeftArea ?? .zero,
+                      "right:", screen?.auxiliaryTopRightArea ?? .zero)
+                exit(0)
+            }
+        }
     }
 
     private func makeMenu() -> NSMenu {
@@ -35,8 +57,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: Following the pointer
 
-    /// Reads the pointer 60 times a second while it moves, and 8 times a
-    /// second after two seconds of rest. `NSEvent.mouseLocation` needs no
+    /// Reads the pointer 60 times a second while it moves or the eyes
+    /// animate, and 8 times a second after two seconds of rest. `NSEvent.mouseLocation` needs no
     /// permission, unlike an event tap.
     private func setRate(fast: Bool) {
         guard timer == nil || fast != isFast else { return }
@@ -53,7 +75,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func tick() {
-        if eyes.look(at: NSEvent.mouseLocation) {
+        let now = ProcessInfo.processInfo.systemUptime
+        let pointer = NSEvent.mouseLocation
+        // A long gap (the Mac slept) must not turn into one huge animation step.
+        let dt = min(now - (lastTick ?? now), 0.1)
+        lastTick = now
+
+        let mood = moods.update(pointer: pointer, eyes: eyes.centerOnScreen ?? pointer, now: now)
+        pose = pose.approaching(mood.pose, dt: dt)
+        var shown = pose
+        if mood == .asleep {
+            blinker.rest(at: now)
+        } else {
+            shown = pose.blinking(blinker.closure(at: now))
+        }
+
+        let changed = eyes.show(pointer: pointer, pose: shown)
+        if changed || blinker.isBlinking || pose != mood.pose {
             lastMove = Date()
             setRate(fast: true)
         } else if isFast, Date().timeIntervalSince(lastMove) > 2 {

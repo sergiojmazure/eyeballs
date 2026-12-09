@@ -71,8 +71,61 @@ Acceptance:
 - [manual] `Eyeballs.app` muestra el icono de los ojos en el Finder.
 Status: done
 
+## M3 Vida
+
+Páginas de snapshot: las dos filas inferiores de `ojos-claro` y `ojos-oscuro`.
+
+### S-007 Los ojos parpadean
+Como usuario, veo que los ojos parpadean de vez en cuando, como los de una persona.
+Acceptance:
+- [unit] Entre parpadeos pasan de 2,5 a 7 segundos; a veces hay dos seguidos.
+- [unit] Un parpadeo dura menos de 0,3 segundos y llega a cerrar el ojo.
+- [snap] La hoja muestra el parpadeo a medias y el ojo cerrado como una línea fina.
+- [manual] El parpadeo se ve en la barra con el puntero quieto.
+Status: done
+
+### S-008 Los ojos se asombran con un movimiento brusco
+Como usuario, doy un tirón rápido al ratón y los ojos se abren más durante un segundo.
+Acceptance:
+- [unit] 700 pt recorridos en un cuarto de segundo dan asombro durante 1,3 s; después vuelven a la calma.
+- [unit] Un movimiento lento no cambia nada. El asombro no se repite antes de 15 s.
+- [snap] Ojos algo más grandes y pupilas más pequeñas.
+- [manual] Se ve al dar un tirón al ratón.
+Status: done (falta la comprobación [manual])
+
+### S-009 Los ojos se enfadan si se les hace bizquear
+Como usuario, llevo el puntero entre los ojos dos veces seguidas y fruncen el ceño unos segundos.
+Acceptance:
+- [unit] Dos entradas a menos de 16 pt del punto entre los ojos en 10 s dan enfado durante 4 s. Una sola no.
+- [unit] Quedarse encima moviendo el puntero cuenta como una sola entrada.
+- [snap] Párpados superiores inclinados hacia dentro.
+- [manual] Se ve al pasar el puntero dos veces por los ojos.
+Status: done (falta la comprobación [manual])
+
+### S-010 Los ojos miran con suficiencia si se agita el ratón
+Como usuario, agito el ratón de lado a lado y los ojos entornan los párpados, poco impresionados.
+Acceptance:
+- [unit] Cuatro cambios de sentido en 1,2 s dan suficiencia durante 3,5 s. No se repite antes de 30 s.
+- [snap] Párpados a media altura, rectos.
+- [manual] Se ve al agitar el ratón.
+Status: done (falta la comprobación [manual])
+
+### S-011 Los ojos se duermen si no se usa el ratón
+Como usuario, dejo el ratón quieto y los ojos se van cerrando; al moverlo, despiertan.
+Acceptance:
+- [unit] Un minuto sin mover el puntero da sueño; tres minutos, dormido. Cualquier movimiento los despierta.
+- [snap] Párpados caídos en sueño; línea fina en dormido.
+- [manual] Se ve tras un minuto y tras tres minutos sin tocar el ratón.
+Status: done (falta la comprobación [manual])
+
+### S-012 Los ojos aparecen junto al reloj
+Como usuario de un MacBook con muesca, abro Eyeballs por primera vez y veo los ojos, no quedan tapados por la muesca.
+Acceptance:
+- [manual] En la primera apertura los ojos salen cerca del reloj. `EYEBALLS_REPORT=1` imprime su posición y si son visibles.
+- [manual] Si el usuario los arrastra con Comando, se quedan donde los deja.
+Status: done (falta comprobar el arrastre)
+
 ## Later
-- Parpadeo cada cierto tiempo.
 - Reacción al clic (los ojos se abren más).
 
 ## Dropped
