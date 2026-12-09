@@ -58,3 +58,7 @@ Genera `dist/Eyeballs-<versión>.dmg`, universal (Apple silicon e Intel) y con l
 - `Sources/Eyeballs/` es la app: el elemento de la barra de menús, el dibujo y el temporizador que lee el puntero.
 
 El puntero se lee con `NSEvent.mouseLocation` en un temporizador, 60 veces por segundo en movimiento y 8 en reposo. Por eso no necesita permisos de Accesibilidad.
+
+## Licencia
+
+[MIT](LICENSE).
