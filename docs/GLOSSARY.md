@@ -13,3 +13,12 @@
 - **Mareo**: pupilas que giran descoordinadas tras dar vueltas con el ratón.
 - **Timidez**: apartan la mirada si el puntero se queda encima.
 - **Escepticismo**: un ojo entornado cuando el puntero se acerca despacio.
+- **Toque**: un clic sobre los ojos. No abre el menú.
+- **Cosquillas**: pasar la rueda del ratón sobre los ojos.
+- **Tapar**: dejar el puntero quieto sobre un ojo.
+- **Susto**: llegar deprisa a los ojos y frenar encima.
+- **Tentar**: arrastrar un archivo por delante de los ojos.
+- **Péndulo**: ir despacio de un ojo al otro varias veces.
+- **Rencor**: tras el enfado, miran al lado contrario y comprueban de reojo.
+- **Mirada a cámara**: medio segundo mirando al frente después de una gracia.
+- **Respuesta rara**: la que cada gesto da solo de vez en cuando.

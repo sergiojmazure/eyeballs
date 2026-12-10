@@ -20,7 +20,7 @@ Ninguna. Solo una preferencia: abrir al iniciar sesión (sí/no).
 ## Shape
 Solo barra de menús (sin ventana ni icono en el Dock), macOS 26 o posterior.
 Sin datos. Funciona sin conexión. Sin cuentas.
-Clic en los ojos: menú con «Abrir al iniciar sesión» y «Salir».
+Clic en los ojos: juegan. Clic derecho, Control-clic o pulsación larga: menú con «Abrir al iniciar sesión» y «Salir».
 
 ## System hooks
 Elemento de barra de menús (`NSStatusItem`). Posición global del puntero leída con `NSEvent.mouseLocation`, que no pide permisos de Accesibilidad. Inicio de sesión con `SMAppService`.
@@ -32,6 +32,5 @@ Un dibujo de referencia que eligió Sergio (`docs/reference/ojos.jpg`, fuera del
 Propio: los ojos del dibujo de referencia, redibujados en vector a la altura de la barra (unos 18 pt). En barra oscura el contorno pasa a claro para que se sigan viendo; la esclerótica es siempre blanca y la pupila negra. Decidido por el agente.
 
 ## Not in version one
-- Reacción a los clics.
 - Elegir tamaño, color o estilo de los ojos.
 - Ventana de ajustes.

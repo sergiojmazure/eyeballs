@@ -24,6 +24,51 @@ public enum Mood: Sendable, Equatable, CaseIterable {
     case drowsy
     /// The pointer has not moved for three minutes.
     case asleep
+
+    // Play: what the eyes do when the user fiddles with them directly.
+
+    /// Shut tight and a little smaller: a poke, or something coming at them fast.
+    case flinching
+    /// One eye opens a slit to check whether it is safe.
+    case peekingOne
+    /// A wink with the other eye, now and then.
+    case winkingLeft
+    /// A grudge: frowning and looking the other way.
+    case sulking
+    /// Poked too many times: they pretend to be asleep.
+    case playingDead
+    /// Tickled with the scroll wheel.
+    case laughing
+    /// Tickled for a long time: laughing with tears.
+    case crying
+    /// Trying not to laugh.
+    case straining
+    /// The pointer sits on one eye: that eye shuts.
+    case coveredLeft
+    case coveredRight
+    /// The covered eye peeps out under its lid.
+    case peepingLeft
+    case peepingRight
+    /// Covered for a long time: both shut, waiting it out.
+    case resigned
+    /// Both pupils turned in, after a fright.
+    case crossEyed
+    /// A file is being dragged over them: big hungry pupils.
+    case greedy
+    /// The file went away.
+    case longing
+    /// The pointer swings from eye to eye like a pendulum.
+    case entranced
+    /// The user holds Option nearby: they look out at the user.
+    case attentive
+    /// The same, with one lid raised.
+    case incredulous
+    /// A deadpan look at the camera after a gag.
+    case aside
+    /// One eye does not keep up.
+    case lazy
+    /// For a moment they look the wrong way.
+    case contrary
 }
 
 /// Where the pupils go: at the pointer, or somewhere a mood sends them.
@@ -35,6 +80,17 @@ public enum GazeStyle: Sendable, Equatable {
     case spin
     /// Both pupils look straight out, a touch upward, clear of a smiling lower lid.
     case ahead
+    /// Both pupils dead center: looking out of the screen.
+    case camera
+    /// Both pupils look to the side the pointer is not on.
+    case opposite
+    /// Both pupils turn in toward the nose.
+    case crossed
+    /// The left eye follows; the right one barely moves.
+    case lazy
+    /// One eye looks down, under its lowered lid; the other follows.
+    case peepLeft
+    case peepRight
 }
 
 /// The shape of one eye at one instant. Lids are a share of the eye's height.
@@ -131,7 +187,27 @@ extension Mood {
             left: EyePose(upperLid: 0.38, lowerLid: 0.1, slant: 0.12), right: EyePose(eyeScale: 1.04))
         case .winking: EyePoses(left: .open, right: .shut)
         case .drowsy: EyePoses(both: EyePose(upperLid: 0.52, lowerLid: 0.06, slant: -0.14))
-        case .asleep: EyePoses(both: .shut)
+        case .asleep, .playingDead, .resigned: EyePoses(both: .shut)
+        case .flinching: EyePoses(both: EyePose(upperLid: 0.62, lowerLid: 0.38, eyeScale: 0.92))
+        case .peekingOne: EyePoses(left: EyePose(upperLid: 0.46, lowerLid: 0.2), right: .shut)
+        case .winkingLeft: EyePoses(left: .shut, right: .open)
+        case .sulking: EyePoses(both: EyePose(upperLid: 0.3, lowerLid: 0.08, slant: 0.4))
+        case .laughing: EyePoses(both: EyePose(upperLid: 0.05, lowerLid: 0.2, cheek: 0.38))
+        case .crying: EyePoses(both: EyePose(upperLid: 0.1, lowerLid: 0.3, cheek: 0.42))
+        case .straining: EyePoses(both: EyePose(upperLid: 0.24, lowerLid: 0.24, pupilScale: 0.85))
+        case .coveredLeft: EyePoses(left: .shut, right: .open)
+        case .coveredRight: EyePoses(left: .open, right: .shut)
+        case .peepingLeft: EyePoses(left: EyePose(upperLid: 0.58, lowerLid: 0.04), right: .open)
+        case .peepingRight: EyePoses(left: .open, right: EyePose(upperLid: 0.58, lowerLid: 0.04))
+        case .crossEyed: EyePoses(both: EyePose(eyeScale: 1.04))
+        case .greedy: EyePoses(both: EyePose(eyeScale: 1.06, pupilScale: 1.4))
+        case .longing: EyePoses(both: EyePose(upperLid: 0.2, slant: -0.3, pupilScale: 1.15))
+        case .entranced: EyePoses(both: EyePose(upperLid: 0.18, pupilScale: 1.3))
+        case .attentive: EyePoses(both: EyePose(pupilScale: 1.15))
+        case .incredulous: EyePoses(
+            left: EyePose(upperLid: 0.38, lowerLid: 0.1, slant: 0.12), right: EyePose(eyeScale: 1.04))
+        case .aside: EyePoses(both: EyePose(upperLid: 0.16))
+        case .lazy, .contrary: .open
         }
     }
 
@@ -139,8 +215,37 @@ extension Mood {
         switch self {
         case .dizzy: .spin
         case .shy: .away
-        case .happy: .ahead
+        case .happy, .laughing, .crying: .ahead
+        case .straining, .attentive, .incredulous, .aside: .camera
+        case .sulking, .contrary: .opposite
+        case .crossEyed: .crossed
+        case .lazy: .lazy
+        case .peepingLeft: .peepLeft
+        case .peepingRight: .peepRight
         default: .follow
+        }
+    }
+
+    /// How far, in points, the eyes shake up and down: laughter, or holding it in.
+    public var tremble: CGFloat {
+        switch self {
+        case .laughing: 0.7
+        case .crying: 0.9
+        case .straining: 0.3
+        default: 0
+        }
+    }
+
+    public var sheddingTears: Bool { self == .crying }
+
+    /// False when at least one eye is shut on purpose: a blink on top would only flicker.
+    public var blinks: Bool {
+        switch self {
+        case .asleep, .winking, .winkingLeft, .flinching, .peekingOne, .playingDead, .resigned,
+             .coveredLeft, .coveredRight, .peepingLeft, .peepingRight, .crying:
+            false
+        default:
+            true
         }
     }
 }
@@ -153,7 +258,9 @@ extension Gaze {
     ///   - isLeft: which eye.
     ///   - elapsed: seconds since the style began.
     ///   - travel: the farthest the pupil may move from the center.
-    public static func styledOffset(_ style: GazeStyle, isLeft: Bool, elapsed: TimeInterval, travel: CGFloat) -> CGVector {
+    public static func styledOffset(
+        _ style: GazeStyle, isLeft: Bool, elapsed: TimeInterval, travel: CGFloat, follow: CGVector = .zero
+    ) -> CGVector {
         switch style {
         case .follow:
             return .zero
@@ -161,6 +268,18 @@ extension Gaze {
             return CGVector(dx: -0.8 * travel, dy: -0.4 * travel)
         case .ahead:
             return CGVector(dx: 0, dy: 0.35 * travel)
+        case .camera:
+            return .zero
+        case .opposite:
+            return CGVector(dx: (follow.dx >= 0 ? -0.85 : 0.85) * travel, dy: -0.25 * travel)
+        case .crossed:
+            return CGVector(dx: (isLeft ? 0.8 : -0.8) * travel, dy: 0)
+        case .lazy:
+            return isLeft ? follow : CGVector(dx: follow.dx * 0.15, dy: follow.dy * 0.15)
+        case .peepLeft:
+            return isLeft ? CGVector(dx: 0, dy: -0.8 * travel) : follow
+        case .peepRight:
+            return isLeft ? follow : CGVector(dx: 0, dy: -0.8 * travel)
         case .spin:
             // A little over one turn a second, the two pupils half a turn apart and going opposite ways.
             let turn = elapsed * 2 * .pi * 1.1
@@ -168,9 +287,40 @@ extension Gaze {
             return CGVector(dx: cos(angle) * 0.6 * travel, dy: sin(angle) * 0.6 * travel)
         }
     }
+
+    /// The up-and-down shake of laughter at `elapsed` seconds, for a mood's `tremble`.
+    public static func tremble(amplitude: CGFloat, elapsed: TimeInterval) -> CGFloat {
+        amplitude * CGFloat(sin(elapsed * 2 * .pi * 9))
+    }
 }
 
-/// Reads the pointer's movement and decides the mood. Feed it every tick.
+/// A small seeded source of chance, so the eyes vary and tests do not.
+struct Dice: Sendable {
+    var state: UInt64
+
+    /// A number from 0 up to, not including, 1.
+    mutating func unit() -> Double {
+        state = state &* 6364136223846793005 &+ 1442695040888963407
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
+        z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
+        z ^= z >> 31
+        return Double(z >> 11) / Double(1 << 53)
+    }
+
+    mutating func chance(_ probability: Double) -> Bool { unit() < probability }
+
+    mutating func pick(in range: ClosedRange<TimeInterval>) -> TimeInterval {
+        range.lowerBound + (range.upperBound - range.lowerBound) * unit()
+    }
+}
+
+/// Reads the pointer's movement and what the user does to the eyes, and decides the mood.
+/// Feed it every tick.
+///
+/// A mood is one beat of a short script: a flinch, then one eye peeking, then calm. Scripts have
+/// a rank, and a new one only cuts in on a lower rank: what the user does on the eyes (3) beats a
+/// grudge (2), which beats reactions to how the pointer moves far away (1).
 public struct MoodEngine: Sendable {
     public struct Tuning: Sendable {
         /// Surprise: this many points travelled within `flickWindow` seconds.
@@ -184,7 +334,10 @@ public struct MoodEngine: Sendable {
         public var crossExit: CGFloat = 48
         public var crossCount = 2
         public var crossWindow: TimeInterval = 10
-        public var annoyedDuration: TimeInterval = 4
+        public var annoyedDuration: TimeInterval = 2.5
+        /// The grudge after annoyance: they look away for `sulkDuration`, glance back, and look away again.
+        public var sulkDuration: TimeInterval = 1.5
+        public var glanceDuration: TimeInterval = 0.5
         /// Smugness: this many changes of direction within `shakeWindow` seconds.
         public var shakeReversals = 4
         public var shakeWindow: TimeInterval = 1.2
@@ -217,37 +370,159 @@ public struct MoodEngine: Sendable {
         public var winkDuration: TimeInterval = 0.55
         public var drowsyAfter: TimeInterval = 60
         public var asleepAfter: TimeInterval = 180
+
+        // Play. None of it has a cooldown: doing it again gets a different answer instead.
+
+        /// How often a gesture gets its rare answer, and how often a reaction ends with a look at the camera.
+        public var rareChance = 0.12
+        public var asideChance = 0.3
+        public var asideDuration: TimeInterval = 0.6
+        /// Taps: one within `tapStreakGap` of the last adds to the streak. The first ones get a
+        /// startled blink or a wink, then annoyance, then the eyes play dead.
+        public var tapStreakGap: TimeInterval = 4
+        public var winkShare = 0.4
+        public var annoyedAtTaps = 3
+        public var playDeadAtTaps = 6
+        /// Tickling: laughter lasts `tickleLinger` past the last scroll, turns to tears after
+        /// `cryAfter` seconds, and leaves the eyes dizzy after `dizzyAfterTickling`.
+        public var tickleLinger: TimeInterval = 0.7
+        public var cryAfter: TimeInterval = 2.5
+        public var dizzyAfterTickling: TimeInterval = 5.5
+        public var holdBackDuration: TimeInterval = 2
+        /// Covering: the pointer within `coverRadius` of one eye's center for `coverDwell` seconds.
+        /// Each eye sits `eyeOffset` to the side of the point between them.
+        public var eyeOffset: CGFloat = 9.5
+        public var coverRadius: CGFloat = 7
+        public var coverDwell: TimeInterval = 0.8
+        public var resignAfter: TimeInterval = 4
+        /// A fright: `startleDash` points travelled in `startleWindow` seconds, ending at rest within `startleRange`.
+        public var startleRange: CGFloat = 26
+        public var startleDash: CGFloat = 450
+        public var startleWindow: TimeInterval = 0.3
+        /// A second fright within this long gets a tired look instead.
+        public var startleMemory: TimeInterval = 20
+        /// The pendulum: the pointer goes from `swingReach` on one side of the eyes to the other,
+        /// staying within `swingBand` above or below, each swing taking at least `swingPace` seconds.
+        public var swingReach: CGFloat = 6
+        public var swingBand: CGFloat = 14
+        public var swingPace: TimeInterval = 0.3
+        public var entrancedAtSwings = 3
+        public var asleepAtSwings = 6
+        public var hypnosisDuration: TimeInterval = 3
+        /// Attention: Option held with the pointer within `attentionRange`, for at most `attentionLimit` seconds.
+        public var attentionRange: CGFloat = 150
+        public var attentionLimit: TimeInterval = 4
+        /// Mischief: once in a while, with the pointer past `mischiefDistance`, an eye lags or both look the wrong way.
+        public var mischiefEvery: ClosedRange<TimeInterval> = 120...420
+        public var mischiefDistance: CGFloat = 120
+        public var mischiefDuration: TimeInterval = 0.7
+        public var longingDuration: TimeInterval = 2.5
         public init() {}
     }
+
+    /// Moods that last while something keeps happening, and which of them is running.
+    private enum Held: Sendable { case none, tempt, tickle, attention, swing, cover }
 
     public var tuning = Tuning()
     private var samples: [(time: TimeInterval, point: CGPoint)] = []
     private var lastMove: TimeInterval?
-    private var timed: (mood: Mood, until: TimeInterval)?
+    /// The beats still to play; the first is the current mood.
+    private var script: [(mood: Mood, until: TimeInterval)] = []
+    private var rank = 0
+    private var held = Held.none
+    private var dice: Dice
     private var crossEntries: [TimeInterval] = []
     private var isCrossed = false
     private var dwellStart: TimeInterval?
     private var lastSeen: [Mood: TimeInterval] = [:]
 
-    public init() {}
+    private var tapStreak = 0
+    private var lastTap: TimeInterval?
+    private var tickleStart: TimeInterval?
+    private var lastTickle: TimeInterval?
+    private var holdingBack = false
+    private var tempting = false
+    private var cover: (left: Bool, since: TimeInterval, peeps: Bool)?
+    private var lastStartle: TimeInterval?
+    private var swingSide = 0
+    private var swings: [TimeInterval] = []
+    private var swingIsLazy = false
+    private var attention: (since: TimeInterval, mood: Mood)?
+    private var nextMischief: TimeInterval?
 
-    /// The user clicked the eyes: wink back.
-    public mutating func wink(now: TimeInterval) {
-        timed = (.winking, now + tuning.winkDuration)
+    /// - Parameter seed: fixes the eyes' choices, for tests. Leave it out for a different run each time.
+    public init(seed: UInt64? = nil) {
+        dice = Dice(state: seed ?? UInt64.random(in: UInt64.min...UInt64.max))
     }
+
+    // MARK: What the user does to the eyes
+
+    /// The menu opened: a wink.
+    public mutating func wink(now: TimeInterval) {
+        play([(.winking, tuning.winkDuration)], rank: 3, now: now)
+    }
+
+    /// The user clicked the eyes. The answer depends on how many clicks came before.
+    public mutating func tap(now: TimeInterval) {
+        if let last = lastTap, now - last <= tuning.tapStreakGap { tapStreak += 1 } else { tapStreak = 1 }
+        lastTap = now
+        let aside: (Mood, TimeInterval) = (.aside, tuning.asideDuration)
+        if script.first?.mood == .playingDead || script.first?.mood == .peekingOne && tapStreak > tuning.playDeadAtTaps {
+            // Still playing dead: one eye checks who it is.
+            play([(.peekingOne, 0.5), (.playingDead, 1.5), aside], rank: 3, now: now)
+        } else if tapStreak >= tuning.playDeadAtTaps {
+            play([(.playingDead, 1.6), (.peekingOne, 0.8), (.playingDead, 1.2), aside], rank: 3, now: now)
+        } else if tapStreak >= tuning.annoyedAtTaps {
+            play(grudge, rank: 3, now: now)
+        } else {
+            let roll = dice.unit()
+            if roll < tuning.rareChance {
+                play([(.winkingLeft, tuning.winkDuration)], rank: 3, now: now)
+            } else if roll < tuning.rareChance + (1 - tuning.rareChance) * tuning.winkShare {
+                play([(.winking, tuning.winkDuration)], rank: 3, now: now)
+            } else {
+                play([(.flinching, 0.16), (.surprised, 0.5)], rank: 3, now: now)
+            }
+        }
+        // The pointer is on an eye to click it: that is not covering it yet.
+        if cover != nil { cover?.since = script.last?.until ?? now }
+    }
+
+    /// The scroll wheel turned over the eyes. Call it for every scroll event.
+    public mutating func tickle(now: TimeInterval) {
+        if lastTickle == nil {
+            tickleStart = now
+            holdingBack = dice.chance(tuning.rareChance)
+        }
+        lastTickle = now
+    }
+
+    /// Something is being dragged over the eyes, or no longer is.
+    public mutating func tempt(_ active: Bool, now: TimeInterval) {
+        guard active != tempting else { return }
+        tempting = active
+        if !active { play([(.longing, tuning.longingDuration)], rank: 3, now: now) }
+    }
+
+    // MARK: Every tick
 
     /// - Parameters:
     ///   - pointer: where the pointer is.
     ///   - eyes: the point between the two eyes, in the same coordinates.
     ///   - now: a clock in seconds that never goes backward.
-    public mutating func update(pointer: CGPoint, eyes: CGPoint, now: TimeInterval) -> Mood {
+    ///   - optionHeld: whether the Option key is down.
+    public mutating func update(pointer: CGPoint, eyes: CGPoint, now: TimeInterval, optionHeld: Bool = false) -> Mood {
         let moved = samples.last.map { distance($0.point, pointer) > 0.5 } ?? false
         let wasAsleep = now - (lastMove ?? now) >= tuning.asleepAfter
         if moved || lastMove == nil { lastMove = now }
         samples.append((now, pointer))
         let keep = max(tuning.shakeWindow, tuning.spinWindow, tuning.creepWindow + 0.2)
         samples.removeAll { now - $0.time > keep }
-        if let current = timed, current.until <= now { timed = nil }
+        while let beat = script.first, beat.until <= now { script.removeFirst() }
+        if script.isEmpty {
+            rank = 0
+            held = .none
+        }
 
         let gap = distance(pointer, eyes)
         noteCrossing(gap: gap, now: now)
@@ -256,46 +531,165 @@ public struct MoodEngine: Sendable {
         } else {
             dwellStart = nil
         }
+        noteCover(pointer: pointer, eyes: eyes, now: now)
+        noteSwing(pointer: pointer, eyes: eyes, now: now)
 
-        // Strongest reactions first. Annoyance and a wink are never interrupted.
-        if timed?.mood != .annoyed, timed?.mood != .winking {
-            let spinning = abs(turns())
-            if spinning >= tuning.spinTurns, rested(.dizzy, tuning.dizzyCooldown, now) {
-                start(.dizzy, tuning.dizzyDuration, now)
-            } else if spinning < 1, timed?.mood != .dizzy, reversals(since: now - tuning.shakeWindow) >= tuning.shakeReversals,
-                      rested(.smug, tuning.smugCooldown, now) {
-                // Going round also reverses on each axis: that is dizziness, not a shake.
-                start(.smug, tuning.smugDuration, now)
-            } else if timed == nil {
-                if moved, wasAsleep {
-                    start(.happy, tuning.happyDuration, now)
-                } else if travelled(since: now - tuning.flickWindow) >= tuning.flickDistance,
-                          rested(.surprised, tuning.surpriseCooldown, now) {
-                    start(.surprised, tuning.surpriseDuration, now)
-                } else if let began = dwellStart, now - began >= tuning.shyDwell,
-                          rested(.shy, tuning.shyCooldown, now) {
-                    start(.shy, tuning.shyDuration, now)
-                } else if isCreepingUp(gap: gap, eyes: eyes, now: now), rested(.skeptical, tuning.skepticalCooldown, now) {
-                    start(.skeptical, tuning.skepticalDuration, now)
-                }
-            }
+        if !playOnTheEyes(gap: gap, now: now, optionHeld: optionHeld), rank < 2 {
+            reactToMovement(gap: gap, eyes: eyes, moved: moved, wasAsleep: wasAsleep, now: now)
         }
-        if let current = timed { return current.mood }
+        if let current = script.first { return current.mood }
         let still = now - (lastMove ?? now)
         if still >= tuning.asleepAfter { return .asleep }
         if still >= tuning.drowsyAfter { return .drowsy }
         return .calm
     }
 
-    private mutating func start(_ mood: Mood, _ duration: TimeInterval, _ now: TimeInterval) {
-        timed = (mood, now + duration)
-        lastSeen[mood] = now
+    /// Reactions to what happens on the eyes themselves. True when one of them took over this tick.
+    private mutating func playOnTheEyes(gap: CGFloat, now: TimeInterval, optionHeld: Bool) -> Bool {
+        if tempting {
+            hold(.greedy, as: .tempt, now: now)
+            return true
+        }
+        if let last = lastTickle, let began = tickleStart {
+            let elapsed = now - began
+            let stillHoldingBack = holdingBack && elapsed < tuning.holdBackDuration
+            if now - last <= tuning.tickleLinger {
+                let tearsAfter = tuning.cryAfter + (holdingBack ? tuning.holdBackDuration : 0)
+                hold(stillHoldingBack ? .straining : elapsed >= tearsAfter ? .crying : .laughing, as: .tickle, now: now)
+                return true
+            }
+            lastTickle = nil
+            let aside: (Mood, TimeInterval) = (.aside, tuning.asideDuration)
+            if stillHoldingBack {
+                // The tickling stopped, and now they burst.
+                play([(.laughing, 1.5)], rank: 3, now: now)
+                return true
+            } else if elapsed >= tuning.dizzyAfterTickling {
+                play([(.dizzy, 2), aside], rank: 3, now: now)
+                return true
+            } else if elapsed >= tuning.cryAfter {
+                play([(.happy, 0.9), aside], rank: 3, now: now)
+                return true
+            }
+        }
+        if optionHeld, gap < tuning.attentionRange {
+            if attention == nil { attention = (now, dice.chance(tuning.rareChance) ? .incredulous : .attentive) }
+            if let attention, now - attention.since < tuning.attentionLimit, yields(to: .attention) {
+                hold(attention.mood, as: .attention, now: now)
+                return true
+            }
+        } else {
+            attention = nil
+        }
+        if rank < 3, isStartling(gap: gap, now: now) {
+            let again = lastStartle.map { now - $0 <= tuning.startleMemory } ?? false
+            lastStartle = now
+            if again {
+                play([(.smug, 1.6), (.aside, tuning.asideDuration)], rank: 3, now: now)
+            } else if dice.chance(tuning.rareChance) {
+                play([(.flinching, 0.5), (.crossEyed, 0.9)], rank: 3, now: now)
+            } else {
+                play([(.flinching, 0.5), (.peekingOne, 0.6)], rank: 3, now: now)
+            }
+            return true
+        }
+        if yields(to: .swing) {
+            if swings.count >= tuning.asleepAtSwings {
+                swings.removeAll()
+                play([(.drowsy, 1), (.asleep, tuning.hypnosisDuration)], rank: 3, now: now)
+                return true
+            }
+            if swings.count >= tuning.entrancedAtSwings, let last = swings.last, now - last < 1.5 {
+                hold(swingIsLazy ? .lazy : .entranced, as: .swing, now: now)
+                return true
+            }
+        }
+        if let cover, now - cover.since >= tuning.coverDwell, yields(to: .cover) {
+            let mood: Mood = if now - cover.since >= tuning.resignAfter {
+                .resigned
+            } else if cover.peeps {
+                cover.left ? .peepingLeft : .peepingRight
+            } else {
+                cover.left ? .coveredLeft : .coveredRight
+            }
+            hold(mood, as: .cover, now: now)
+            return true
+        }
+        return false
+    }
+
+    /// Reactions to how the pointer moves, anywhere on screen. These keep their pauses.
+    private mutating func reactToMovement(gap: CGFloat, eyes: CGPoint, moved: Bool, wasAsleep: Bool, now: TimeInterval) {
+        let spinning = abs(turns())
+        if spinning >= tuning.spinTurns, rested(.dizzy, tuning.dizzyCooldown, now) {
+            play([(.dizzy, tuning.dizzyDuration)], rank: 1, now: now)
+        } else if spinning < 1, script.first?.mood != .dizzy, reversals(since: now - tuning.shakeWindow) >= tuning.shakeReversals,
+                  rested(.smug, tuning.smugCooldown, now) {
+            // Going round also reverses on each axis: that is dizziness, not a shake.
+            play([(.smug, tuning.smugDuration)], rank: 1, now: now)
+        } else if script.isEmpty {
+            if moved, wasAsleep {
+                play([(.happy, tuning.happyDuration)], rank: 1, now: now)
+            } else if travelled(since: now - tuning.flickWindow) >= tuning.flickDistance,
+                      rested(.surprised, tuning.surpriseCooldown, now) {
+                var beats: [(Mood, TimeInterval)] = [(.surprised, tuning.surpriseDuration)]
+                if dice.chance(tuning.asideChance) { beats.append((.aside, tuning.asideDuration)) }
+                play(beats, rank: 1, now: now)
+            } else if let began = dwellStart, now - began >= tuning.shyDwell,
+                      rested(.shy, tuning.shyCooldown, now) {
+                play([(.shy, tuning.shyDuration)], rank: 1, now: now)
+            } else if isCreepingUp(gap: gap, eyes: eyes, now: now), rested(.skeptical, tuning.skepticalCooldown, now) {
+                play([(.skeptical, tuning.skepticalDuration)], rank: 1, now: now)
+            } else if moved, gap > tuning.mischiefDistance {
+                guard let due = nextMischief else {
+                    nextMischief = now + dice.pick(in: tuning.mischiefEvery)
+                    return
+                }
+                if now >= due {
+                    nextMischief = now + dice.pick(in: tuning.mischiefEvery)
+                    play([(dice.chance(0.5) ? .lazy : .contrary, tuning.mischiefDuration)], rank: 1, now: now)
+                }
+            }
+        }
+    }
+
+    // MARK: Scripts
+
+    /// Annoyed, then turning away, a glance to see if the user is still there, and away again.
+    private var grudge: [(Mood, TimeInterval)] {
+        [(.annoyed, tuning.annoyedDuration), (.sulking, tuning.sulkDuration),
+         (.annoyed, tuning.glanceDuration), (.sulking, tuning.sulkDuration * 2 / 3)]
+    }
+
+    private mutating func play(_ beats: [(Mood, TimeInterval)], rank newRank: Int, now: TimeInterval) {
+        var end = now
+        script = beats.map { beat in
+            end += beat.1
+            return (beat.0, end)
+        }
+        rank = newRank
+        held = .none
+        if let first = beats.first { lastSeen[first.0] = now }
+    }
+
+    /// Keeps `mood` going a little longer. Call it every tick while its cause lasts.
+    private mutating func hold(_ mood: Mood, as kind: Held, now: TimeInterval) {
+        script = [(mood, now + 0.25)]
+        rank = 3
+        held = kind
+    }
+
+    /// Whether a held mood of this kind may start: not over another gesture's script.
+    private func yields(to kind: Held) -> Bool {
+        script.isEmpty || rank < 3 || held == kind
     }
 
     private func rested(_ mood: Mood, _ cooldown: TimeInterval, _ now: TimeInterval) -> Bool {
         guard let last = lastSeen[mood] else { return true }
         return now - last > cooldown
     }
+
+    // MARK: Reading the pointer
 
     private mutating func noteCrossing(gap: CGFloat, now: TimeInterval) {
         if isCrossed {
@@ -306,11 +700,48 @@ public struct MoodEngine: Sendable {
         isCrossed = true
         crossEntries.removeAll { now - $0 > tuning.crossWindow }
         crossEntries.append(now)
-        // Once annoyed, every new poke keeps it annoyed.
-        if timed?.mood == .annoyed || crossEntries.count >= tuning.crossCount {
-            timed = (.annoyed, now + tuning.annoyedDuration)
+        guard rank < 3 else { return }
+        // Once annoyed, every new poke starts the grudge over.
+        if rank == 2 || crossEntries.count >= tuning.crossCount {
+            play(grudge, rank: 2, now: now)
             crossEntries.removeAll()
         }
+    }
+
+    private mutating func noteCover(pointer: CGPoint, eyes: CGPoint, now: TimeInterval) {
+        let onLeft = distance(pointer, CGPoint(x: eyes.x - tuning.eyeOffset, y: eyes.y)) < tuning.coverRadius
+        let onRight = distance(pointer, CGPoint(x: eyes.x + tuning.eyeOffset, y: eyes.y)) < tuning.coverRadius
+        guard onLeft || onRight else {
+            cover = nil
+            return
+        }
+        if cover?.left != onLeft { cover = (onLeft, now, dice.chance(tuning.rareChance)) }
+    }
+
+    private mutating func noteSwing(pointer: CGPoint, eyes: CGPoint, now: TimeInterval) {
+        let dx = pointer.x - eyes.x
+        guard abs(pointer.y - eyes.y) <= tuning.swingBand, abs(dx) <= 40 else {
+            swingSide = 0
+            swings.removeAll()
+            return
+        }
+        swings.removeAll { now - $0 > 12 }
+        let side = dx < -tuning.swingReach ? -1 : dx > tuning.swingReach ? 1 : 0
+        guard side != 0, side != swingSide else { return }
+        if swingSide != 0 {
+            // A quick back-and-forth is a shake, not a pendulum.
+            if let last = swings.last, now - last < tuning.swingPace { swings.removeAll() }
+            if swings.isEmpty { swingIsLazy = dice.chance(tuning.rareChance) }
+            swings.append(now)
+        }
+        swingSide = side
+    }
+
+    /// True when the pointer has just dashed up to the eyes and stopped on them.
+    private func isStartling(gap: CGFloat, now: TimeInterval) -> Bool {
+        gap < tuning.startleRange
+            && travelled(since: now - tuning.startleWindow) >= tuning.startleDash
+            && travelled(since: now - 0.07) <= 8
     }
 
     /// Length of the pointer's path since `start`.

@@ -6,19 +6,54 @@ import EyeballsKit
 /// expression, then quits.
 enum Snapshot {
     private static let down = CGVector(dx: -120, dy: -400)
-    /// Label, poses, and for moods that move the pupils themselves, the style and its moment.
-    private static let poses: [(String, EyePoses, GazeStyle, TimeInterval)] = [
-        ("parpadeo 50 %", EyePoses.open.blinking(0.5), .follow, 0), ("parpadeo 100 %", EyePoses.open.blinking(1), .follow, 0),
-        ("asombro", Mood.surprised.poses, .follow, 0), ("enfado", Mood.annoyed.poses, .follow, 0),
-        ("suficiencia", Mood.smug.poses, .follow, 0), ("sueño", Mood.drowsy.poses, .follow, 0),
-        ("dormido", Mood.asleep.poses, .follow, 0), ("guiño", Mood.winking.poses, .follow, 0),
-        ("alegría", Mood.happy.poses, .ahead, 0), ("timidez", Mood.shy.poses, .away, 0),
-        ("escepticismo", Mood.skeptical.poses, .follow, 0), ("mareo", Mood.dizzy.poses, .spin, 0.1),
-        ("mareo, después", Mood.dizzy.poses, .spin, 0.35), ("alegría + parpadeo", Mood.happy.poses.blinking(0.5), .ahead, 0),
-    ]
-    private static let poseTargets: [Int: CGVector] = [
-        7: CGVector(dx: 0, dy: -14), 8: CGVector(dx: -300, dy: -200), 9: CGVector(dx: 0, dy: 0),
-        10: CGVector(dx: -60, dy: -30),
+    private static let onLeftEye = CGVector(dx: -9.5, dy: 0)
+    private static let onRightEye = CGVector(dx: 9.5, dy: 0)
+
+    /// One drawing on the sheet: where the pointer is, and what the eyes are doing about it.
+    private struct Cell {
+        var label: String
+        var target: CGVector
+        var poses: EyePoses
+        var style = GazeStyle.follow
+        var elapsed: TimeInterval = 0
+        var tears: TimeInterval?
+
+        init(_ label: String, at target: CGVector, poses: EyePoses = .open) {
+            self.label = label
+            self.target = target
+            self.poses = poses
+        }
+
+        /// A mood as the app shows it, at `elapsed` seconds into it.
+        init(_ label: String, _ mood: Mood, at target: CGVector = Snapshot.down, elapsed: TimeInterval = 0) {
+            self.init(label, at: target, poses: mood.poses)
+            style = mood.gaze
+            self.elapsed = elapsed
+            tears = mood.sheddingTears ? elapsed : nil
+        }
+    }
+
+    private static let moods: [Cell] = [
+        Cell("parpadeo 50 %", at: down, poses: EyePoses.open.blinking(0.5)),
+        Cell("parpadeo 100 %", at: down, poses: EyePoses.open.blinking(1)),
+        Cell("asombro", .surprised), Cell("enfado", .annoyed), Cell("suficiencia", .smug), Cell("sueño", .drowsy),
+        Cell("dormido", .asleep), Cell("guiño", .winking, at: CGVector(dx: 0, dy: -14)),
+        Cell("alegría", .happy), Cell("timidez", .shy, at: .zero),
+        Cell("escepticismo", .skeptical, at: CGVector(dx: -60, dy: -30)),
+        Cell("mareo", .dizzy, elapsed: 0.1), Cell("mareo, después", .dizzy, elapsed: 0.35),
+        // Play: what the user does on the eyes themselves.
+        Cell("susto", .flinching, at: .zero), Cell("un ojo comprueba", .peekingOne, at: CGVector(dx: -40, dy: -30)),
+        Cell("guiño, el otro", .winkingLeft, at: CGVector(dx: 0, dy: -14)),
+        Cell("rencor", .sulking, at: CGVector(dx: 200, dy: -100)), Cell("rencor, al otro lado", .sulking, at: CGVector(dx: -200, dy: -100)),
+        Cell("risa", .laughing, at: .zero), Cell("llanto de risa", .crying, at: .zero, elapsed: 0.3),
+        Cell("llanto, después", .crying, at: .zero, elapsed: 0.65), Cell("aguanta la risa", .straining, at: .zero),
+        Cell("tapado el izq.", .coveredLeft, at: onLeftEye), Cell("tapado el der.", .coveredRight, at: onRightEye),
+        Cell("se asoma", .peepingLeft, at: onLeftEye), Cell("resignados", .resigned, at: onLeftEye),
+        Cell("bizcos", .crossEyed, at: .zero), Cell("tentados", .greedy, at: CGVector(dx: 6, dy: -3)),
+        Cell("pena", .longing, at: CGVector(dx: -300, dy: -200)), Cell("hipnotizados", .entranced, at: onRightEye),
+        Cell("le miran", .attentive, at: CGVector(dx: -60, dy: -40)), Cell("incrédulos", .incredulous, at: CGVector(dx: -60, dy: -40)),
+        Cell("a cámara", .aside, at: CGVector(dx: 0, dy: -10)), Cell("un ojo se queda", .lazy, at: CGVector(dx: -500, dy: -300)),
+        Cell("miran al revés", .contrary, at: CGVector(dx: -500, dy: -300)),
     ]
 
     private static let cases: [(String, CGVector)] = [
@@ -40,8 +75,7 @@ enum Snapshot {
         let geometry = EyeGeometry()
         let scale: CGFloat = 6, columns = 6
         let cell = CGSize(width: 60, height: 44)
-        let all: [(String, CGVector, EyePoses, GazeStyle, TimeInterval)] = cases.map { ($0.0, $0.1, .open, .follow, 0) }
-            + poses.enumerated().map { ($1.0, poseTargets[$0] ?? down, $1.1, $1.2, $1.3) }
+        let all = cases.map { Cell($0.0, at: $0.1) } + moods
         let rows = (all.count + columns - 1) / columns
         let strip: CGFloat = 0
         let size = CGSize(width: cell.width * CGFloat(columns), height: cell.height * CGFloat(rows) + strip)
@@ -64,15 +98,17 @@ enum Snapshot {
                                width: cell.width, height: cell.height)
             let eyesRect = frame.insetBy(dx: 0, dy: 6).offsetBy(dx: 0, dy: 4)
             let centers = geometry.centers(in: eyesRect)
-            let pointer = CGPoint(x: eyesRect.midX + item.1.dx, y: eyesRect.midY + item.1.dy)
+            let pointer = CGPoint(x: eyesRect.midX + item.target.dx, y: eyesRect.midY + item.target.dy)
             func aim(_ center: CGPoint, _ pose: EyePose, isLeft: Bool) -> CGVector {
                 let travel = geometry.travel(eyeScale: pose.eyeScale, pupilScale: pose.pupilScale)
-                if item.3 != .follow { return Gaze.styledOffset(item.3, isLeft: isLeft, elapsed: item.4, travel: travel) }
-                return Gaze.pupilOffset(eye: center, pointer: pointer, travel: travel)
+                let follow = Gaze.pupilOffset(eye: center, pointer: pointer, travel: travel)
+                guard item.style != .follow else { return follow }
+                return Gaze.styledOffset(item.style, isLeft: isLeft, elapsed: item.elapsed, travel: travel, follow: follow)
             }
-            let offsets = (left: aim(centers.left, item.2.left, isLeft: true), right: aim(centers.right, item.2.right, isLeft: false))
-            EyesRenderer.draw(in: eyesRect, geometry: geometry, offsets: offsets, poses: item.2, darkBar: dark)
-            let label = NSAttributedString(string: item.0, attributes: [.font: NSFont.systemFont(ofSize: 5), .foregroundColor: ink])
+            let offsets = (left: aim(centers.left, item.poses.left, isLeft: true),
+                           right: aim(centers.right, item.poses.right, isLeft: false))
+            EyesRenderer.draw(in: eyesRect, geometry: geometry, offsets: offsets, poses: item.poses, darkBar: dark, tears: item.tears)
+            let label = NSAttributedString(string: item.label, attributes: [.font: NSFont.systemFont(ofSize: 5), .foregroundColor: ink])
             label.draw(at: CGPoint(x: frame.midX - label.size().width / 2, y: frame.minY + 2))
         }
         NSGraphicsContext.current = nil

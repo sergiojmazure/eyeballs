@@ -4,7 +4,12 @@ import ServiceManagement
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem?
-    private let eyes = EyesView()
+    let eyes = EyesView()
+    private lazy var menu = makeMenu()
+    var statusItemMenu: NSMenu? { menu }
+    private var isTempted = false
+    /// How many gestures arrived, for the self-test.
+    var counts = (taps: 0, menus: 0, tickles: 0)
     private var timer: Timer?
     private var lastMove = Date()
     private var isFast = false
@@ -32,10 +37,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             eyes.autoresizingMask = [.width, .height]
             button.addSubview(eyes)
             button.setAccessibilityLabel("Eyeballs")
+            // The view takes the mouse. This is for VoiceOver, which presses the button itself.
+            button.target = self
+            button.action = #selector(openMenu)
         }
-        item.menu = makeMenu()
         statusItem = item
+        connectGestures()
         setRate(fast: true)
+        if ProcessInfo.processInfo.environment["EYEBALLS_SELFTEST"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.runSelfTest() }
+        }
         // EYEBALLS_REPORT=1 prints where the eyes landed, to check a build without looking at the screen.
         if ProcessInfo.processInfo.environment["EYEBALLS_REPORT"] != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
@@ -57,6 +68,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Salir de Eyeballs", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         return menu
+    }
+
+    // MARK: Playing with the eyes
+
+    /// A click, the scroll wheel and a drag over the eyes go to the mood engine. The menu opens
+    /// with a right click, a Control-click or a long press.
+    private func connectGestures() {
+        eyes.onTap = { [weak self] in
+            guard let self else { return }
+            counts.taps += 1
+            moods.tap(now: ProcessInfo.processInfo.systemUptime)
+            setRate(fast: true)
+        }
+        eyes.onTickle = { [weak self] in
+            guard let self else { return }
+            counts.tickles += 1
+            moods.tickle(now: ProcessInfo.processInfo.systemUptime)
+            setRate(fast: true)
+        }
+        eyes.onTempt = { [weak self] tempted in
+            guard let self else { return }
+            isTempted = tempted
+            moods.tempt(tempted, now: ProcessInfo.processInfo.systemUptime)
+            setRate(fast: true)
+        }
+        eyes.onMenu = { [weak self] in self?.openMenu() }
+    }
+
+    /// Shows the menu under the eyes. The item only has a menu while it is open, so that a plain
+    /// click reaches the eyes instead.
+    @objc private func openMenu() {
+        guard let item = statusItem, item.menu == nil else { return }
+        item.menu = menu
+        item.button?.performClick(nil)
+        item.menu = nil
     }
 
     // MARK: Following the pointer
@@ -85,13 +131,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let dt = min(now - (lastTick ?? now), 0.1)
         lastTick = now
 
-        let mood = moods.update(pointer: pointer, eyes: eyes.centerOnScreen ?? pointer, now: now)
+        // A drag that ends, or leaves, without the view hearing of it must not leave the eyes staring.
+        if isTempted, NSEvent.pressedMouseButtons == 0 || eyes.frameOnScreen?.insetBy(dx: -6, dy: -6).contains(pointer) != true {
+            isTempted = false
+            moods.tempt(false, now: now)
+        }
+        // Like the pointer's place, the modifier keys can be read without any permission.
+        let mood = moods.update(
+            pointer: pointer, eyes: eyes.centerOnScreen ?? pointer, now: now,
+            optionHeld: NSEvent.modifierFlags.contains(.option))
         poses = poses.approaching(mood.poses, dt: dt)
         var shown = poses
-        if mood == .asleep || mood == .winking {
-            blinker.rest(at: now)
-        } else {
+        if mood.blinks {
             shown = poses.blinking(blinker.closure(at: now))
+        } else {
+            blinker.rest(at: now)
         }
 
         // Ease the pupils toward wherever the mood sends them, and back to the pointer after.
@@ -105,7 +159,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         let changed = eyes.show(
             pointer: pointer, poses: shown,
-            style: gazeStyle, styleAmount: gazeAmount, styleElapsed: now - gazeStart)
+            style: gazeStyle, styleAmount: gazeAmount, styleElapsed: now - gazeStart,
+            lift: Gaze.tremble(amplitude: mood.tremble, elapsed: now), tears: mood.sheddingTears ? now : nil)
         if changed || blinker.isBlinking || poses != mood.poses || gazeAmount != target {
             lastMove = Date()
             setRate(fast: true)
@@ -114,10 +169,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    // MARK: Open at login
+    // MARK: Menu
 
-    /// A click on the eyes opens the menu: they wink back.
+    /// The menu opens: the eyes wink.
     func menuWillOpen(_ menu: NSMenu) {
+        counts.menus += 1
         moods.wink(now: ProcessInfo.processInfo.systemUptime)
         setRate(fast: true)
     }

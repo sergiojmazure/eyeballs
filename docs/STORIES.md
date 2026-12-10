@@ -125,13 +125,13 @@ Acceptance:
 - [manual] Si el usuario los arrastra con Comando, se quedan donde los deja.
 Status: done (falta comprobar el arrastre)
 
-### S-013 Los ojos guiñan al hacer clic
-Como usuario, hago clic en los ojos para abrir el menú y me guiñan.
+### S-013 Los ojos guiñan al abrirse el menú
+Como usuario, abro el menú de los ojos y me guiñan.
 Acceptance:
 - [unit] El guiño dura medio segundo y cierra solo el ojo derecho.
 - [snap] Un ojo abierto y el otro como línea fina.
 - [manual] Se ve al abrir el menú.
-Status: done (falta la comprobación [manual])
+Status: done (falta la comprobación [manual]). Desde S-018 el menú ya no se abre con un clic normal.
 
 ### S-014 Los ojos se alegran al despertar
 Como usuario, muevo el ratón después de que los ojos se hayan dormido y sonríen un par de segundos.
@@ -166,8 +166,90 @@ Acceptance:
 - [manual] Se ve al acercarse despacio.
 Status: done (falta la comprobación [manual])
 
+## M4 Juego
+
+Lo que el usuario hace sobre los propios ojos. Nada de esto tiene pausa: repetir el gesto cambia la respuesta. Cada gesto tiene además una respuesta rara, que sale una de cada ocho veces. Los números están en `MoodEngine.Tuning`.
+
+### S-018 Un clic juega y el menú se abre de otra forma
+Como usuario, hago clic en los ojos para jugar con ellos, y abro el menú con clic derecho, Control y clic, o manteniendo pulsado.
+Acceptance:
+- [selftest] `EYEBALLS_SELFTEST=1`: un clic llega a los ojos y no abre el menú; clic derecho, Control-clic y pulsación larga (0,45 s) lo abren.
+- [manual] Comando y arrastrar sigue moviendo los ojos por la barra.
+- [manual] VoiceOver abre el menú al pulsar el elemento.
+Status: done (faltan las comprobaciones [manual])
+
+### S-019 Los ojos responden a los toques y se cansan
+Como usuario, hago clic en los ojos y parpadean del susto o me guiñan; si insisto se enfadan, y si sigo se hacen los dormidos.
+Acceptance:
+- [unit] Un toque da parpadeo de susto o guiño; rara vez guiñan el otro ojo.
+- [unit] El tercer toque seguido (menos de 4 s entre uno y otro) da enfado con rencor; el sexto, se hacen los dormidos, abren un ojo para comprobar y lo vuelven a cerrar. Un toque mientras tanto solo consigue que un ojo se asome.
+- [unit] Toques espaciados nunca enfadan.
+- [snap] Susto, un ojo que comprueba, guiño con el otro ojo.
+- [manual] Se ve al hacer clic varias veces.
+Status: done (falta la comprobación [manual])
+
+### S-020 Los ojos se ríen con las cosquillas
+Como usuario, paso la rueda del ratón sobre los ojos y se ríen; si sigo, lloran de risa y acaban mareados.
+Acceptance:
+- [unit] La risa dura hasta 0,7 s después del último giro; a los 2,5 s seguidos hay lágrimas; tras 5,5 s quedan mareados.
+- [unit] Rara vez aguantan la risa hasta dos segundos y luego estallan.
+- [snap] Risa, llanto de risa en dos momentos, aguantando la risa.
+- [manual] Se ve con la rueda y con el trackpad.
+Status: done (falta la comprobación [manual])
+
+### S-021 Tapar un ojo lo cierra
+Como usuario, dejo el puntero quieto sobre un ojo y ese ojo se cierra mientras el otro me mira de reojo.
+Acceptance:
+- [unit] 0,8 s a menos de 7 pt del centro de un ojo lo cierra; a los 4 s se cierran los dos; al irse, vuelven.
+- [unit] Rara vez el ojo tapado se asoma por debajo del párpado. Un clic no cuenta como tapar.
+- [snap] Cada ojo tapado, el que se asoma y los dos resignados.
+- [manual] Se ve al dejar el puntero sobre un ojo.
+Status: done (falta la comprobación [manual])
+
+### S-022 Llegar deprisa los asusta, pero solo una vez
+Como usuario, lanzo el puntero contra los ojos y freno encima: se encogen y abren primero un ojo. Si lo repito, me miran con cara de «otra vez».
+Acceptance:
+- [unit] 450 pt en 0,3 s acabando parado a menos de 26 pt da susto y un ojo que comprueba. Pasar de largo no.
+- [unit] Un segundo susto antes de 20 s da suficiencia y una mirada a cámara. Rara vez se quedan bizcos.
+- [snap] Bizcos.
+- [manual] Se ve al llegar deprisa.
+Status: done (falta la comprobación [manual])
+
+### S-023 Un archivo que pasa por delante los tienta
+Como usuario, arrastro un archivo sobre los ojos y lo siguen con las pupilas enormes; cuando me lo llevo, lo miran con pena.
+Acceptance:
+- [unit] Mientras dura el arrastre sobre ellos, tentados; al acabar, pena durante 2,5 s.
+- [snap] Tentados y pena.
+- [manual] Se ve al arrastrar un archivo desde el Finder. Los ojos no aceptan lo que se suelta.
+Status: done (falta la comprobación [manual]; es el único gesto sin prueba automática de que el arrastre llega a la vista)
+
+### S-024 El péndulo los hipnotiza
+Como usuario, paso el puntero despacio de un ojo al otro varias veces y se quedan hipnotizados hasta dormirse.
+Acceptance:
+- [unit] Tres vaivenes lentos (más de 0,3 s cada uno) los hipnotizan; seis los duermen 3 s. Un meneo rápido no cuenta.
+- [unit] Rara vez un ojo se queda atrás.
+- [snap] Hipnotizados y un ojo que se queda.
+- [manual] Se ve al ir y venir despacio.
+Status: done (falta la comprobación [manual])
+
+### S-025 Con la tecla Opción, los ojos miran al usuario
+Como usuario, pulso Opción con el puntero cerca de los ojos y dejan el puntero para mirarme a mí.
+Acceptance:
+- [unit] Con Opción pulsada y el puntero a menos de 150 pt miran al frente, como mucho 4 s. Lejos, nada. Rara vez levantan un párpado.
+- [snap] Le miran e incrédulos.
+- [manual] Se ve al pulsar Opción.
+Status: done (falta la comprobación [manual])
+
+### S-026 Los ojos tienen carácter
+Como usuario, noto que los ojos guardan rencor tras un enfado, miran a cámara después de una gracia y de vez en cuando desobedecen.
+Acceptance:
+- [unit] Tras el enfado miran al lado contrario, comprueban de reojo y vuelven a apartar la mirada.
+- [unit] Cada pocos minutos, con el puntero lejos, un ojo se queda atrás o los dos miran al revés durante 0,7 s.
+- [snap] Rencor hacia cada lado, a cámara, un ojo que se queda, miran al revés.
+- [manual] Se nota con el uso.
+Status: done (falta la comprobación [manual])
+
 ## Later
-- Reacción al clic (los ojos se abren más).
 
 ## Dropped
 - Ventana de ajustes: el menú basta.

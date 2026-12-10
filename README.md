@@ -4,19 +4,25 @@ Dos ojos en la barra de menús del Mac que siguen al puntero.
 
 ![Los ojos mirando en varias direcciones y con cada expresión](docs/poses.png)
 
-Cada ojo apunta por su cuenta, así que bizquean cuando el puntero está cerca y miran casi en paralelo cuando está lejos. Parpadean cada pocos segundos y, de vez en cuando, reaccionan a cómo se mueve el ratón:
+(La hoja de arriba enseña todas las caras. Si prefiere descubrirlas, no la mire mucho.)
 
-| Expresión | Qué la provoca |
-|---|---|
-| Asombro | Un tirón rápido del ratón |
-| Enfado | Hacerles bizquear dos veces seguidas |
-| Suficiencia | Agitar el ratón de lado a lado |
-| Mareo | Dar vueltas con el ratón |
-| Timidez | Dejar el puntero quieto encima de ellos |
-| Escepticismo | Acercarse muy despacio |
-| Guiño | Hacer clic en ellos |
-| Sueño | Dejar el ratón quieto un minuto; a los tres minutos se duermen |
-| Alegría | Mover el ratón cuando están dormidos |
+Cada ojo apunta por su cuenta, así que bizquean cuando el puntero está cerca y miran casi en paralelo cuando está lejos. Parpadean cada pocos segundos.
+
+## Jugar con ellos
+
+Los ojos responden a lo que se les hace, y no siempre lo mismo: si se insiste se cansan, guardan rencor, y de vez en cuando sueltan una respuesta rara. Parte de la gracia es descubrirlo, así que aquí solo van los gestos:
+
+- **Hacerles clic**, una vez o muchas.
+- **Hacerles cosquillas** con la rueda del ratón.
+- **Tapar un ojo** dejando el puntero quieto encima.
+- **Asustarlos** llegando deprisa y frenando sobre ellos.
+- **Tentarlos** arrastrando un archivo por delante.
+- **Hipnotizarlos** yendo despacio de un ojo al otro.
+- **Pulsar Opción** con el puntero cerca.
+
+También reaccionan a cómo se mueve el ratón por la pantalla: un tirón rápido, agitarlo, dar vueltas, acercarse muy despacio o dejarlo quieto un buen rato.
+
+El menú, con «Abrir al iniciar sesión» y «Salir de Eyeballs», se abre con **clic derecho** sobre los ojos. También con Control y clic, o manteniendo pulsado.
 
 No pide ningún permiso, no guarda datos y no usa la red.
 
@@ -57,7 +63,7 @@ Genera `dist/Eyeballs-<versión>.dmg`, universal (Apple silicon e Intel) y con l
 - `Sources/EyeballsKit/` es la lógica, sin AppKit: dónde cae cada pupila (`Gaze.swift`) y qué expresión toca según el movimiento del ratón (`Expression.swift`).
 - `Sources/Eyeballs/` es la app: el elemento de la barra de menús, el dibujo y el temporizador que lee el puntero.
 
-El puntero se lee con `NSEvent.mouseLocation` en un temporizador, 60 veces por segundo en movimiento y 8 en reposo. Por eso no necesita permisos de Accesibilidad.
+El puntero se lee con `NSEvent.mouseLocation` en un temporizador, 60 veces por segundo en movimiento y 8 en reposo. Los clics, la rueda y los arrastres son los que recibe la propia app sobre sus ojos. Por eso no necesita permisos de Accesibilidad.
 
 ## Licencia
 

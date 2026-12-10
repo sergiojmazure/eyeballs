@@ -17,17 +17,51 @@ private struct SeededGenerator: RandomNumberGenerator {
 
 /// Feeds a mood engine at 60 ticks a second.
 private struct Session {
-    var engine = MoodEngine()
+    var engine: MoodEngine
     var now: TimeInterval = 100
     var pointer = CGPoint(x: 400, y: 300)
     let eyes = CGPoint(x: 1000, y: 900)
     var seen: Set<String> = []
+    var optionHeld = false
+
+    /// - Parameters:
+    ///   - rare: how often gestures get their rare answer: 0 never, 1 always.
+    ///   - winks: share of first taps answered with a wink instead of a startled blink.
+    init(rare: Double = 0, winks: Double = 0) {
+        engine = MoodEngine(seed: 1)
+        engine.tuning.rareChance = rare
+        engine.tuning.winkShare = winks
+        // No looks at the camera or mischief unless a test asks: they come by chance.
+        engine.tuning.asideChance = 0
+        engine.tuning.mischiefEvery = 1e9...2e9
+    }
+
+    var leftEye: CGPoint { CGPoint(x: eyes.x - 9.5, y: eyes.y) }
+    var rightEye: CGPoint { CGPoint(x: eyes.x + 9.5, y: eyes.y) }
 
     @discardableResult
     mutating func tick() -> Mood {
         now += 1.0 / 60
-        let mood = engine.update(pointer: pointer, eyes: eyes, now: now)
+        let mood = engine.update(pointer: pointer, eyes: eyes, now: now, optionHeld: optionHeld)
         seen.insert("\(mood)")
+        return mood
+    }
+
+    /// Clicks the eyes and gives the answer a moment to show.
+    @discardableResult
+    mutating func tap() -> Mood {
+        engine.tap(now: now)
+        return wait(0.3)
+    }
+
+    /// Turns the scroll wheel over the eyes for `seconds`.
+    @discardableResult
+    mutating func tickle(_ seconds: TimeInterval) -> Mood {
+        var mood = Mood.calm
+        for _ in 0..<max(1, Int(seconds * 60)) {
+            engine.tickle(now: now)
+            mood = tick()
+        }
         return mood
     }
 
@@ -94,6 +128,9 @@ private struct Session {
     _ = session.poke()
     #expect(session.poke() == .annoyed)
     #expect(session.wait(6) == .calm)
+    // The grudge: they turn away, glance back, and turn away again.
+    #expect(session.seen.contains("sulking"))
+    #expect(Mood.sulking.gaze == .opposite)
 }
 
 @Test func twoPokesFarApartDoNotAnnoy() {
@@ -215,7 +252,8 @@ private struct Session {
 
 @Test func staringAtTheEyesMakesThemShy() {
     var session = Session()
-    session.move(to: CGPoint(x: session.eyes.x + 5, y: session.eyes.y - 3), over: 1)
+    // Between the two eyes: resting on one of them would cover it instead.
+    session.move(to: CGPoint(x: session.eyes.x, y: session.eyes.y - 3), over: 1)
     #expect(session.wait(2) == .calm)
     #expect(session.wait(1.5) == .shy)
     #expect(Mood.shy.gaze == .away)
@@ -251,4 +289,245 @@ private struct Session {
         #expect(abs(left.dx + right.dx) < 0.0001 && abs(left.dy - right.dy) < 0.0001)
     }
     #expect(Gaze.styledOffset(.follow, isLeft: true, elapsed: 1, travel: travel) == .zero)
+}
+
+// MARK: Play
+
+@Test func aTapGetsAStartledBlinkOrAWink() {
+    var blinks = Session(winks: 0)
+    blinks.wait(1)
+    blinks.engine.tap(now: blinks.now)
+    #expect(blinks.wait(0.1) == .flinching)
+    #expect(blinks.wait(0.3) == .surprised)
+    #expect(blinks.wait(1) == .calm)
+
+    var winks = Session(winks: 1)
+    winks.wait(1)
+    #expect(winks.tap() == .winking)
+
+    var rare = Session(rare: 1)
+    rare.wait(1)
+    #expect(rare.tap() == .winkingLeft)
+    #expect(Mood.winkingLeft.poses.left.isClosed && !Mood.winkingLeft.poses.right.isClosed)
+}
+
+@Test func tappingAgainAndAgainAnnoysThemAndThenTheyPlayDead() {
+    var session = Session()
+    session.wait(1)
+    session.tap()
+    session.tap()
+    #expect(session.tap() == .annoyed)
+    session.tap()
+    session.tap()
+    #expect(session.tap() == .playingDead)
+    // One eye opens to see whether the coast is clear, then shuts again.
+    #expect(session.wait(1.6) == .peekingOne)
+    #expect(session.wait(1) == .playingDead)
+    #expect(session.wait(1) == .aside)
+    #expect(session.wait(1) == .calm)
+    let peek = Mood.peekingOne.poses
+    #expect(peek.right.isClosed && !peek.left.isClosed)
+}
+
+@Test func aTapWhileTheyPlayDeadOnlyGetsAPeek() {
+    var session = Session()
+    session.wait(1)
+    for _ in 0..<6 { session.tap() }
+    #expect(session.tap() == .peekingOne)
+    #expect(session.wait(0.5) == .playingDead)
+}
+
+@Test func tapsFarApartNeverAnnoy() {
+    var session = Session()
+    for _ in 0..<8 {
+        session.wait(5)
+        session.tap()
+    }
+    #expect(!session.seen.contains("annoyed") && !session.seen.contains("playingDead"))
+}
+
+@Test func ticklingMakesThemLaughThenCryThenDizzy() {
+    var session = Session()
+    session.wait(1)
+    #expect(session.tickle(0.5) == .laughing)
+    #expect(session.wait(0.4) == .laughing)
+    #expect(session.wait(1) == .calm)
+
+    #expect(session.tickle(3) == .crying)
+    #expect(session.wait(1) == .happy)
+    session.wait(3)
+
+    session.tickle(6)
+    #expect(session.wait(1) == .dizzy)
+    #expect(session.wait(1.8) == .aside)
+    #expect(session.wait(1) == .calm)
+    #expect(Mood.laughing.tremble > 0 && Mood.crying.sheddingTears && !Mood.laughing.sheddingTears)
+}
+
+@Test func nowAndThenTheyHoldTheLaughterInAndThenBurst() {
+    var session = Session(rare: 1)
+    session.wait(1)
+    #expect(session.tickle(1) == .straining)
+    #expect(session.wait(1) == .laughing)
+    #expect(session.wait(2) == .calm)
+    // Tickled past the two seconds they can hold it, they laugh anyway.
+    #expect(session.tickle(1.9) == .straining)
+    #expect(session.tickle(0.5) == .laughing)
+}
+
+@Test func restingOnOneEyeShutsItAndLaterBoth() {
+    var session = Session()
+    session.move(to: session.leftEye, over: 1)
+    #expect(session.wait(0.5) == .calm)
+    #expect(session.wait(0.6) == .coveredLeft)
+    #expect(session.wait(3.5) == .resigned)
+    session.move(to: session.rightEye, over: 0.2)
+    #expect(session.wait(1) == .coveredRight)
+    session.move(to: CGPoint(x: 400, y: 300), over: 1)
+    #expect(session.wait(0.5) == .calm)
+    #expect(Mood.coveredLeft.poses.left.isClosed && !Mood.coveredLeft.poses.right.isClosed)
+    #expect(Mood.coveredRight.poses.right.isClosed && !Mood.coveredRight.poses.left.isClosed)
+}
+
+@Test func nowAndThenTheCoveredEyePeepsOut() {
+    var session = Session(rare: 1)
+    session.move(to: session.rightEye, over: 1)
+    #expect(session.wait(1) == .peepingRight)
+    #expect(Mood.peepingRight.gaze == .peepRight)
+    #expect(!Mood.peepingRight.poses.right.isClosed)
+}
+
+@Test func aTapOnAnEyeIsNotCoveringIt() {
+    var session = Session()
+    session.move(to: session.leftEye, over: 1)
+    session.wait(0.3)
+    session.engine.tap(now: session.now)
+    // The startled blink runs its course, then a pause before the eye counts as covered.
+    #expect(session.wait(1.2) == .calm)
+    #expect(session.wait(0.5) == .coveredLeft)
+}
+
+@Test func dashingAtTheEyesFrightensThemOnce() {
+    var session = Session()
+    session.wait(1)
+    session.move(to: session.eyes, over: 0.25)
+    #expect(session.wait(0.2) == .flinching)
+    #expect(session.wait(0.5) == .peekingOne)
+    #expect(session.wait(1) == .calm)
+    // The second time they have seen it before.
+    session.move(to: CGPoint(x: 400, y: 300), over: 1)
+    session.move(to: CGPoint(x: session.eyes.x, y: session.eyes.y - 4), over: 0.25)
+    #expect(session.wait(0.2) == .smug)
+    #expect(session.wait(1.7) == .aside)
+}
+
+@Test func dashingPastTheEyesDoesNotFrightenThem() {
+    var session = Session()
+    session.wait(1)
+    session.move(to: CGPoint(x: 1600, y: 1500), over: 0.5)
+    session.wait(1)
+    #expect(!session.seen.contains("flinching"))
+}
+
+@Test func aFrightSometimesLeavesThemCrossEyed() {
+    var session = Session(rare: 1)
+    session.wait(1)
+    session.move(to: session.eyes, over: 0.25)
+    #expect(session.wait(0.8) == .crossEyed)
+    let travel = EyeGeometry().travel
+    let left = Gaze.styledOffset(.crossed, isLeft: true, elapsed: 0, travel: travel)
+    let right = Gaze.styledOffset(.crossed, isLeft: false, elapsed: 0, travel: travel)
+    #expect(left.dx > 0 && right.dx < 0)
+}
+
+@Test func draggingSomethingOverThemTemptsThemAndTheyMissItAfter() {
+    var session = Session()
+    session.move(to: session.eyes, over: 1)
+    session.engine.tempt(true, now: session.now)
+    #expect(session.wait(3) == .greedy)
+    // The file is carried away, and they watch it go.
+    session.engine.tempt(false, now: session.now)
+    #expect(session.move(to: CGPoint(x: 700, y: 600), over: 1) == .longing)
+    #expect(session.wait(2) == .calm)
+    #expect(Mood.greedy.poses.left.pupilScale > 1.2)
+}
+
+@Test func aSlowPendulumEntrancesThemAndPutsThemToSleep() {
+    var session = Session()
+    session.move(to: CGPoint(x: session.eyes.x - 12, y: session.eyes.y), over: 1)
+    var moods: [Mood] = []
+    for swing in 0..<7 {
+        let side: CGFloat = swing.isMultiple(of: 2) ? 12 : -12
+        moods.append(session.move(to: CGPoint(x: session.eyes.x + side, y: session.eyes.y), over: 0.5))
+    }
+    #expect(moods[1] == .calm)
+    #expect(moods[3] == .entranced)
+    #expect(session.wait(1.5) == .asleep)
+    #expect(session.wait(6) != .asleep)
+}
+
+@Test func aFastWiggleOverTheEyesIsNotAPendulum() {
+    var session = Session()
+    session.move(to: CGPoint(x: session.eyes.x - 12, y: session.eyes.y), over: 1)
+    for swing in 0..<12 {
+        let side: CGFloat = swing.isMultiple(of: 2) ? 12 : -12
+        session.move(to: CGPoint(x: session.eyes.x + side, y: session.eyes.y), over: 0.1)
+    }
+    #expect(!session.seen.contains("entranced") && !session.seen.contains("asleep"))
+}
+
+@Test func holdingOptionNearbyMakesThemLookAtTheUser() {
+    var session = Session()
+    session.move(to: CGPoint(x: session.eyes.x - 60, y: session.eyes.y - 40), over: 1)
+    session.optionHeld = true
+    #expect(session.wait(1) == .attentive)
+    #expect(Mood.attentive.gaze == .camera)
+    // They do not stare forever.
+    #expect(session.wait(4) == .calm)
+    session.optionHeld = false
+    session.wait(1)
+    session.optionHeld = true
+    #expect(session.wait(0.5) == .attentive)
+    session.optionHeld = false
+    #expect(session.wait(0.5) == .calm)
+
+    var far = Session()
+    far.optionHeld = true
+    #expect(far.wait(1) == .calm)
+}
+
+@Test func onceInAWhileAnEyeLagsOrTheyLookTheWrongWay() {
+    var session = Session()
+    session.engine.tuning.mischiefEvery = 5...6
+    for _ in 0..<12 {
+        session.move(to: CGPoint(x: 600, y: 400), over: 1)
+        session.move(to: CGPoint(x: 300, y: 200), over: 1)
+    }
+    let mischief = session.seen.intersection(["lazy", "contrary"])
+    #expect(!mischief.isEmpty)
+    #expect(session.seen.subtracting(["calm", "lazy", "contrary"]).isEmpty)
+}
+
+@Test func theEyesTheUserPlaysWithBeatEverythingElse() {
+    var session = Session()
+    _ = session.poke()
+    _ = session.poke()
+    #expect(session.wait(0.1) != .calm)
+    // A tickle cuts into the grudge.
+    session.move(to: session.eyes, over: 0.5)
+    #expect(session.tickle(0.5) == .laughing)
+}
+
+@Test func styledPupilsStayInsideTheEye() {
+    let travel = EyeGeometry().travel
+    let follow = CGVector(dx: travel * 0.7, dy: -travel * 0.5)
+    for style in [GazeStyle.away, .ahead, .camera, .opposite, .crossed, .lazy, .peepLeft, .peepRight] {
+        for isLeft in [true, false] {
+            let offset = Gaze.styledOffset(style, isLeft: isLeft, elapsed: 0.3, travel: travel, follow: follow)
+            #expect((offset.dx * offset.dx + offset.dy * offset.dy).squareRoot() <= travel + 0.0001)
+        }
+    }
+    // Looking the other way is away from wherever the pointer is.
+    #expect(Gaze.styledOffset(.opposite, isLeft: true, elapsed: 0, travel: travel, follow: follow).dx < 0)
+    #expect(abs(Gaze.tremble(amplitude: 0.7, elapsed: 0.37)) <= 0.7)
 }
