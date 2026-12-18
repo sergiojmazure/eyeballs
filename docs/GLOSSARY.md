@@ -5,7 +5,7 @@
 - **Abrir al iniciar sesión**: nombre que usa macOS para el arranque automático.
 - **Salir de Eyeballs**: cerrar la app.
 - **Asombro**: ojos más abiertos tras un tirón rápido del ratón.
-- **Enfado**: ceño fruncido tras hacerles bizquear dos veces.
+- **Enfado**: ceño fruncido cuando se les molesta sin parar: al sexto pinchazo seguido entre los ojos o al quinto toque. Antes responden con buen humor.
 - **Suficiencia**: párpados entornados cuando se agita el ratón.
 - **Sueño** y **dormido**: párpados caídos y ojos cerrados cuando el ratón lleva un rato quieto.
 - **Guiño**: un ojo se cierra un instante al hacer clic en los ojos.
@@ -20,5 +20,6 @@
 - **Tentar**: arrastrar un archivo por delante de los ojos.
 - **Péndulo**: ir despacio de un ojo al otro varias veces.
 - **Rencor**: tras el enfado, miran al lado contrario y comprueban de reojo.
+- **Tregua**: los 45 s tras un rencor en los que ya no se enfadan, se les haga lo que se les haga.
 - **Mirada a cámara**: medio segundo mirando al frente después de una gracia.
 - **Respuesta rara**: la que cada gesto da solo de vez en cuando.

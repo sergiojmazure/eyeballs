@@ -93,10 +93,11 @@ Acceptance:
 - [manual] Se ve al dar un tirón al ratón.
 Status: done (falta la comprobación [manual])
 
-### S-009 Los ojos se enfadan si se les hace bizquear
-Como usuario, llevo el puntero entre los ojos dos veces seguidas y fruncen el ceño unos segundos.
+### S-009 Los ojos se toman con humor que se les haga bizquear, hasta que se cansan
+Como usuario, paso el puntero entre los ojos una y otra vez y se ríen, se alegran, bizquean o me miran de reojo; solo si no paro fruncen el ceño unos segundos.
 Acceptance:
-- [unit] Dos entradas a menos de 16 pt del punto entre los ojos en 10 s dan enfado durante 4 s. Una sola no.
+- [unit] Desde la segunda entrada a menos de 16 pt del punto entre los ojos en 12 s, cada una recibe una respuesta afable distinta (risa, alegría, bizquera, ceja levantada). Solo la sexta da enfado con rencor, unos 4 s, y pincharles mientras tanto no lo alarga. Una sola entrada no hace nada.
+- [unit] Tras un rencor hay 45 s de tregua: ni pinchazos ni toques vuelven a enfadarlos.
 - [unit] Quedarse encima moviendo el puntero cuenta como una sola entrada.
 - [snap] Párpados superiores inclinados hacia dentro.
 - [manual] Se ve al pasar el puntero dos veces por los ojos.
@@ -179,10 +180,10 @@ Acceptance:
 Status: done (faltan las comprobaciones [manual])
 
 ### S-019 Los ojos responden a los toques y se cansan
-Como usuario, hago clic en los ojos y parpadean del susto o me guiñan; si insisto se enfadan, y si sigo se hacen los dormidos.
+Como usuario, hago clic en los ojos y parpadean del susto o me guiñan; si insisto se ríen, luego se enfadan, y si sigo se hacen los dormidos.
 Acceptance:
 - [unit] Un toque da parpadeo de susto o guiño; rara vez guiñan el otro ojo.
-- [unit] El tercer toque seguido (menos de 4 s entre uno y otro) da enfado con rencor; el sexto, se hacen los dormidos, abren un ojo para comprobar y lo vuelven a cerrar. Un toque mientras tanto solo consigue que un ojo se asome.
+- [unit] El tercer toque seguido (menos de 4 s entre uno y otro) da risa y el cuarto una ceja levantada; el quinto, enfado con rencor; el sexto, se hacen los dormidos, abren un ojo para comprobar y lo vuelven a cerrar. Un toque mientras tanto solo consigue que un ojo se asome.
 - [unit] Toques espaciados nunca enfadan.
 - [snap] Susto, un ojo que comprueba, guiño con el otro ojo.
 - [manual] Se ve al hacer clic varias veces.

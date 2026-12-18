@@ -328,16 +328,21 @@ public struct MoodEngine: Sendable {
         public var flickWindow: TimeInterval = 0.25
         public var surpriseDuration: TimeInterval = 1.3
         public var surpriseCooldown: TimeInterval = 15
-        /// Annoyance: the pointer comes within `crossRadius` of the point between the eyes
-        /// `crossCount` times in `crossWindow` seconds. It must leave past `crossExit` to count again.
+        /// Pokes: the pointer comes within `crossRadius` of the point between the eyes, and must
+        /// leave past `crossExit` to count again. From the `crossCount`th poke in `crossWindow`
+        /// seconds each one gets a good-humoured answer, a different one each time; only the
+        /// `annoyedAtPokes`th annoys them.
         public var crossRadius: CGFloat = 16
         public var crossExit: CGFloat = 48
         public var crossCount = 2
-        public var crossWindow: TimeInterval = 10
-        public var annoyedDuration: TimeInterval = 2.5
+        public var annoyedAtPokes = 6
+        public var crossWindow: TimeInterval = 12
+        public var annoyedDuration: TimeInterval = 1.6
         /// The grudge after annoyance: they look away for `sulkDuration`, glance back, and look away again.
-        public var sulkDuration: TimeInterval = 1.5
-        public var glanceDuration: TimeInterval = 0.5
+        public var sulkDuration: TimeInterval = 1.2
+        public var glanceDuration: TimeInterval = 0.4
+        /// After a grudge they stay in a good mood this long, whatever the user does.
+        public var truce: TimeInterval = 45
         /// Smugness: this many changes of direction within `shakeWindow` seconds.
         public var shakeReversals = 4
         public var shakeWindow: TimeInterval = 1.2
@@ -378,10 +383,12 @@ public struct MoodEngine: Sendable {
         public var asideChance = 0.3
         public var asideDuration: TimeInterval = 0.6
         /// Taps: one within `tapStreakGap` of the last adds to the streak. The first ones get a
-        /// startled blink or a wink, then annoyance, then the eyes play dead.
+        /// startled blink or a wink, then a giggle and a raised eyebrow, then annoyance, then the
+        /// eyes play dead.
         public var tapStreakGap: TimeInterval = 4
         public var winkShare = 0.4
-        public var annoyedAtTaps = 3
+        public var giggleAtTaps = 3
+        public var annoyedAtTaps = 5
         public var playDeadAtTaps = 6
         /// Tickling: laughter lasts `tickleLinger` past the last scroll, turns to tears after
         /// `cryAfter` seconds, and leaves the eyes dizzy after `dizzyAfterTickling`.
@@ -444,6 +451,7 @@ public struct MoodEngine: Sendable {
     private var tempting = false
     private var cover: (left: Bool, since: TimeInterval, peeps: Bool)?
     private var lastStartle: TimeInterval?
+    private var lastGrudge: TimeInterval?
     private var swingSide = 0
     private var swings: [TimeInterval] = []
     private var swingIsLazy = false
@@ -473,7 +481,11 @@ public struct MoodEngine: Sendable {
         } else if tapStreak >= tuning.playDeadAtTaps {
             play([(.playingDead, 1.6), (.peekingOne, 0.8), (.playingDead, 1.2), aside], rank: 3, now: now)
         } else if tapStreak >= tuning.annoyedAtTaps {
-            play(grudge, rank: 3, now: now)
+            if !sulk(rank: 3, now: now) { play([(.smug, 1.4), aside], rank: 3, now: now) }
+        } else if tapStreak > tuning.giggleAtTaps {
+            play([(.skeptical, 1.2), aside], rank: 3, now: now)
+        } else if tapStreak == tuning.giggleAtTaps {
+            play([(.laughing, 0.9), (.happy, 0.6)], rank: 3, now: now)
         } else {
             let roll = dice.unit()
             if roll < tuning.rareChance {
@@ -661,6 +673,31 @@ public struct MoodEngine: Sendable {
          (.annoyed, tuning.glanceDuration), (.sulking, tuning.sulkDuration * 2 / 3)]
     }
 
+    /// Starts the grudge, unless the last one is too recent. False when it did not start.
+    private mutating func sulk(rank newRank: Int, now: TimeInterval) -> Bool {
+        if let last = lastGrudge, now - last <= tuning.truce { return false }
+        lastGrudge = now
+        play(grudge, rank: newRank, now: now)
+        return true
+    }
+
+    /// What a poke between the eyes gets, by how many came just before.
+    private mutating func answerPoke(_ count: Int, now: TimeInterval) {
+        let aside: (Mood, TimeInterval) = (.aside, tuning.asideDuration)
+        if count >= tuning.annoyedAtPokes, sulk(rank: 2, now: now) {
+            crossEntries.removeAll()
+            return
+        }
+        // A grudge runs its course: poking them more does not make it longer.
+        if script.first.map({ $0.mood == .annoyed || $0.mood == .sulking }) ?? false { return }
+        switch (count - tuning.crossCount) % 4 {
+        case 0: play([(dice.chance(tuning.rareChance) ? .winking : .laughing, 0.9)], rank: 2, now: now)
+        case 1: play([(.happy, 1.4)], rank: 2, now: now)
+        case 2: play([(.crossEyed, 0.9), aside], rank: 2, now: now)
+        default: play([(.skeptical, 1.4)], rank: 2, now: now)
+        }
+    }
+
     private mutating func play(_ beats: [(Mood, TimeInterval)], rank newRank: Int, now: TimeInterval) {
         var end = now
         script = beats.map { beat in
@@ -701,11 +738,7 @@ public struct MoodEngine: Sendable {
         crossEntries.removeAll { now - $0 > tuning.crossWindow }
         crossEntries.append(now)
         guard rank < 3 else { return }
-        // Once annoyed, every new poke starts the grudge over.
-        if rank == 2 || crossEntries.count >= tuning.crossCount {
-            play(grudge, rank: 2, now: now)
-            crossEntries.removeAll()
-        }
+        if crossEntries.count >= tuning.crossCount { answerPoke(crossEntries.count, now: now) }
     }
 
     private mutating func noteCover(pointer: CGPoint, eyes: CGPoint, now: TimeInterval) {

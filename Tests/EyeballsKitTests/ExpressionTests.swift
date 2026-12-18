@@ -123,14 +123,41 @@ private struct Session {
     #expect(!session.seen.contains("annoyed"))
 }
 
-@Test func goingCrossEyedTwiceAnnoysThenWearsOff() {
+@Test func pokingThemGetsADifferentGoodHumouredAnswerEachTime() {
     var session = Session()
     _ = session.poke()
+    #expect(session.poke() == .laughing)
+    #expect(session.poke() == .happy)
+    #expect(session.poke() == .crossEyed)
+    #expect(session.poke() == .skeptical)
+    #expect(!session.seen.contains("annoyed"))
+    #expect(session.wait(3) == .calm)
+}
+
+@Test func onlyPesteringThemAnnoysAndItWearsOff() {
+    var session = Session()
+    for _ in 0..<5 { _ = session.poke() }
     #expect(session.poke() == .annoyed)
-    #expect(session.wait(6) == .calm)
+    // Poking them while they sulk does not make it longer.
+    _ = session.poke()
+    #expect(session.wait(4) == .calm)
     // The grudge: they turn away, glance back, and turn away again.
     #expect(session.seen.contains("sulking"))
     #expect(Mood.sulking.gaze == .opposite)
+}
+
+@Test func afterAGrudgeTheyStayInAGoodMoodForAWhile() {
+    var session = Session()
+    for _ in 0..<6 { _ = session.poke() }
+    session.wait(5)
+    session.seen = []
+    for _ in 0..<8 { _ = session.poke() }
+    for _ in 0..<5 { session.tap() }
+    #expect(!session.seen.contains("annoyed") && !session.seen.contains("sulking"))
+    // Once the truce is over they can lose their patience again.
+    session.wait(45)
+    for _ in 0..<5 { _ = session.poke() }
+    #expect(session.poke() == .annoyed)
 }
 
 @Test func twoPokesFarApartDoNotAnnoy() {
@@ -316,9 +343,9 @@ private struct Session {
     session.wait(1)
     session.tap()
     session.tap()
+    #expect(session.tap() == .laughing)
+    #expect(session.tap() == .skeptical)
     #expect(session.tap() == .annoyed)
-    session.tap()
-    session.tap()
     #expect(session.tap() == .playingDead)
     // One eye opens to see whether the coast is clear, then shuts again.
     #expect(session.wait(1.6) == .peekingOne)
