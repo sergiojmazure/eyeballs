@@ -15,16 +15,22 @@ scratch="$HOME/Library/Developer/$name/dist-build"
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 
+bin="$scratch/apple/Products/Release/$name"
+# Start without the last binary: a failed build must never pack an old app under a new version.
+rm -f "$bin"
 swift build -c release --arch arm64 --arch x86_64 --package-path "$repo" --scratch-path "$scratch" 2>&1 \
   | grep -E "error|warning|Build complete" || true
-bin="$scratch/apple/Products/Release/$name"
 [[ -x "$bin" ]] || { echo "build failed"; exit 1; }
 
 app="$stage/$name.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin" "$app/Contents/MacOS/$name"
 sed -e "s/__BUILD__/$(date +%Y%m%d%H%M)/" "$repo/Info.plist.in" > "$app/Contents/Info.plist"
-"$here/make_icon.sh" >/dev/null
+# Compiling the icon gives different bytes every time: like build.sh, only do it when it changed.
+car="$repo/Resources/Assets.car"
+if [[ ! -f "$car" || -n "$(find "$repo/Icon/AppIcon.icon" -newer "$car" | head -1)" ]]; then
+  "$here/make_icon.sh" >/dev/null
+fi
 cp -X "$repo/Resources/Assets.car" "$repo/Resources/AppIcon.icns" "$app/Contents/Resources/"
 xattr -cr "$app"
 codesign --force --sign - "$app"
