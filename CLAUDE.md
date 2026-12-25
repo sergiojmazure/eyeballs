@@ -5,7 +5,7 @@ AppKit, solo barra de menús (`LSUIElement`), sin ventana, sin datos y sin red.
 
 ## Layout
 
-- `Sources/EyeballsKit/` la lógica, sin AppKit: `Gaze.swift` (tamaños del ojo y dónde cae cada pupila) y `Expression.swift` (`Mood`, `EyePose` y `EyePoses` con una pose por ojo, `GazeStyle` para cuando una expresión mueve las pupilas por su cuenta, `MoodEngine` que decide la expresión según el ratón y los gestos, y `Blinker`). Tests en `Tests/EyeballsKitTests/`.
+- `Sources/EyeballsKit/` la lógica, sin AppKit: `Gaze.swift` (tamaños del ojo y dónde cae cada pupila) y `Expression.swift` (`Mood`, `EyePose` y `EyePoses` con una pose por ojo, `GazeStyle` para cuando una expresión mueve las pupilas por su cuenta, `MoodEngine` que decide la expresión según el ratón y los gestos, `PupilEase` para que las pupilas no salten al cambiar de mirada, y `Blinker`), y `Pace.swift` (cuántas veces por segundo se mira el puntero). Tests en `Tests/EyeballsKitTests/`.
 - `Sources/Eyeballs/` la app: `AppDelegate.swift` (elemento de barra, menú, temporizador, inicio de sesión), `EyesView.swift` (vista dentro del botón; recibe clics, rueda y arrastres), `EyesRenderer.swift` (dibujo), `Snapshot.swift`, `SelfTest.swift`, `main.swift`.
 - `Package.swift` un paquete Swift. No hay proyecto de Xcode.
 - `build.sh` compila, firma e instala `~/Applications/Eyeballs.app`. `tools/make_dmg.sh` genera `dist/Eyeballs-<versión>.dmg` para repartir.
@@ -22,12 +22,14 @@ AppKit, solo barra de menús (`LSUIElement`), sin ventana, sin datos y sin red.
 
 ## Rules
 
-- El puntero se lee con `NSEvent.mouseLocation` en un temporizador (60 Hz en movimiento, 8 Hz en reposo), y la tecla Opción con `NSEvent.modifierFlags`. No usar event taps ni monitores globales: piden permisos.
+- El puntero se lee con `NSEvent.mouseLocation` en un temporizador cuyo ritmo decide `Pace` (60 Hz con movimiento rápido o animación, 30 con la pupila a la deriva, 8 en reposo, 2 con los ojos dormidos), y la tecla Opción con `NSEvent.modifierFlags`. No usar event taps ni monitores globales: piden permisos.
 - Toda la matemática de la mirada y de las expresiones vive en `EyeballsKit` y lleva test. La vista solo convierte coordenadas y dibuja.
 - Un clic en los ojos juega con ellos; no abre el menú. El menú se abre con clic derecho, Control-clic o pulsación larga, y el elemento solo tiene `menu` mientras está abierto. Comando-clic se deja pasar al botón para que se puedan arrastrar por la barra.
 - Hay dos clases de reacción. Las que responden a cómo se mueve el puntero por la pantalla son pequeñas y tienen pausa mínima entre repeticiones. Las de juego, sobre los propios ojos, no tienen pausa: repetir el gesto cambia la respuesta, y cada gesto tiene una respuesta rara (`rareChance`). El enfado es el último escalón de una insistencia, nunca la primera respuesta, y tras un rencor hay tregua (`truce`). Un guion de juego (rango 3) corta un rencor (2), y este a las reacciones lejanas (1). Todo en `MoodEngine.Tuning`.
 - Las expresiones son cambios de párpados, tamaño y mirada que duran pocos segundos. Una expresión nueva es un caso de `Mood` con sus `poses`, su disparador con test y su celda en `Snapshot.swift`.
 - `EYEBALLS_REPORT=1 ~/Applications/Eyeballs.app/Contents/MacOS/Eyeballs` imprime dónde quedó el elemento en la barra y si es visible (en un MacBook la muesca puede taparlo).
+- Lo caro no es calcular, es redibujar: cada `needsDisplay` hace que macOS repinte también el botón y sus copias en las otras pantallas. No redibujar lo que no se ve (`visibleStep`) y medir antes y después de tocar el ritmo.
+- Solo puede haber una copia abierta: la última en abrirse cierra a las demás (`becomeTheOnlyCopy`). La autoprueba y el informe se lo saltan.
 - Las proporciones del ojo salen del dibujo de referencia; se cambian en `EyeGeometry`.
 - Textos del menú en español, con los nombres de `docs/GLOSSARY.md`.
 

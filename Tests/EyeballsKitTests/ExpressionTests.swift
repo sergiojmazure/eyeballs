@@ -134,6 +134,17 @@ private struct Session {
     #expect(session.wait(3) == .calm)
 }
 
+@Test func pokingThemAtASteadyPaceStillChangesTheAnswer() {
+    var session = Session()
+    _ = session.poke()
+    var answers: [Mood] = []
+    for _ in 0..<8 {
+        session.wait(2)
+        answers.append(session.poke())
+    }
+    #expect(answers == [.laughing, .happy, .crossEyed, .skeptical, .laughing, .happy, .crossEyed, .skeptical])
+}
+
 @Test func onlyPesteringThemAnnoysAndItWearsOff() {
     var session = Session()
     for _ in 0..<5 { _ = session.poke() }
@@ -557,4 +568,76 @@ private struct Session {
     // Looking the other way is away from wherever the pointer is.
     #expect(Gaze.styledOffset(.opposite, isLeft: true, elapsed: 0, travel: travel, follow: follow).dx < 0)
     #expect(abs(Gaze.tremble(amplitude: 0.7, elapsed: 0.37)) <= 0.7)
+}
+
+@Test func pupilsNeverJumpWhenTheMoodChangesWhereTheyLook() {
+    let travel = EyeGeometry().travel
+    let follow = CGVector(dx: travel * 0.9, dy: 0)
+    let styles: [GazeStyle] = [.follow, .crossed, .camera, .away, .opposite, .ahead, .lazy, .peepLeft, .follow]
+    for isLeft in [true, false] {
+        var ease = PupilEase()
+        // Following the pointer is immediate: no lag.
+        #expect(ease.offset(toward: follow, style: .follow, travel: travel, dt: 1.0 / 60) == follow)
+        #expect(!ease.isEasing)
+        var last = follow
+        for style in styles {
+            let target = style == .follow ? follow
+                : Gaze.styledOffset(style, isLeft: isLeft, elapsed: 0, travel: travel, follow: follow)
+            for _ in 0..<60 {
+                let next = ease.offset(toward: target, style: style, travel: travel, dt: 1.0 / 60)
+                #expect(hypot(next.dx - last.dx, next.dy - last.dy) < 1)
+                #expect(hypot(next.dx, next.dy) <= travel + 0.001)
+                last = next
+            }
+            #expect(hypot(last.dx - target.dx, last.dy - target.dy) < 0.05)
+        }
+    }
+}
+
+@Test func aShrunkenEyeStillHoldsAPupilOnItsWay() {
+    var ease = PupilEase()
+    _ = ease.offset(toward: CGVector(dx: 4.9, dy: 0), style: .follow, travel: 4.9, dt: 0.016)
+    let next = ease.offset(toward: .zero, style: .camera, travel: 2, dt: 0.016)
+    #expect(hypot(next.dx, next.dy) <= 2.001)
+}
+
+/// Random pointer movement and gestures, at every rate the app ticks: whatever happens, the eyes
+/// calm down on their own.
+@Test(arguments: 1...8) func nothingTheUserDoesLeavesTheEyesStuck(seed: UInt64) {
+    var random = SeededGenerator(state: seed)
+    var engine = MoodEngine(seed: seed)
+    let eyes = CGPoint(x: 1000, y: 900)
+    var pointer = CGPoint(x: 400, y: 300), now: TimeInterval = 0, tempting = false
+    for _ in 0..<150 {
+        let near = Bool.random(using: &random)
+        let reach: CGFloat = near ? 30 : 900
+        let target = CGPoint(x: eyes.x + .random(in: -reach...reach, using: &random),
+                             y: eyes.y + .random(in: -reach...reach, using: &random))
+        let rate = [60.0, 30, 8, 2].randomElement(using: &random)!
+        let steps = Int.random(in: 1...40, using: &random)
+        let from = pointer, option = Int.random(in: 0..<6, using: &random) == 0
+        for step in 1...steps {
+            now += 1 / rate
+            let t = CGFloat(step) / CGFloat(steps)
+            pointer = CGPoint(x: from.x + (target.x - from.x) * t, y: from.y + (target.y - from.y) * t)
+            switch Int.random(in: 0..<60, using: &random) {
+            case 0: engine.tap(now: now)
+            case 1...3: engine.tickle(now: now)
+            case 4: engine.wink(now: now)
+            case 5:
+                tempting.toggle()
+                engine.tempt(tempting, now: now)
+            default: break
+            }
+            _ = engine.update(pointer: pointer, eyes: eyes, now: now, optionHeld: option)
+        }
+    }
+    engine.tempt(false, now: now)
+    pointer = CGPoint(x: 300, y: 200)
+    var mood = Mood.calm
+    for _ in 0..<(12 * 60) {
+        now += 1.0 / 60
+        mood = engine.update(pointer: pointer, eyes: eyes, now: now)
+    }
+    #expect(mood == .calm)
 }

@@ -6,7 +6,7 @@ public enum Mood: Sendable, Equatable, CaseIterable {
     case calm
     /// A sudden fast sweep of the pointer.
     case surprised
-    /// Made to go cross-eyed twice in a row.
+    /// Pestered without a break: the last step, never the first answer.
     case annoyed
     /// The pointer is being shaken about: seen it, not impressed.
     case smug
@@ -294,6 +294,45 @@ extension Gaze {
     }
 }
 
+/// Carries one pupil from where one gaze style left it to where the next one wants it, so it
+/// never jumps. While the style stays the same the pupil goes exactly where it is told.
+public struct PupilEase: Sendable {
+    private var style = GazeStyle.follow
+    private var from = CGVector.zero
+    /// How much of `from` still shows: 1 just after a change of style, 0 once settled.
+    private var remaining: CGFloat = 0
+    private var shown = CGVector.zero
+
+    public init() {}
+
+    public var isEasing: Bool { remaining > 0 }
+
+    /// Where to draw the pupil now, never farther than `travel` from the eye's center.
+    public mutating func offset(
+        toward target: CGVector, style newStyle: GazeStyle, travel: CGFloat, dt: TimeInterval
+    ) -> CGVector {
+        if newStyle != style {
+            style = newStyle
+            from = shown
+            remaining = 1
+        }
+        if remaining > 0 {
+            remaining *= CGFloat(exp(-max(dt, 0) / 0.15))
+            if remaining < 0.01 { remaining = 0 }
+        }
+        var next = CGVector(dx: target.dx + (from.dx - target.dx) * remaining,
+                            dy: target.dy + (from.dy - target.dy) * remaining)
+        // The eye may have shrunk, or the pupil grown, since `from` was drawn.
+        let reach = (next.dx * next.dx + next.dy * next.dy).squareRoot()
+        if reach > travel, reach > 0 {
+            next.dx *= travel / reach
+            next.dy *= travel / reach
+        }
+        shown = next
+        return next
+    }
+}
+
 /// A small seeded source of chance, so the eyes vary and tests do not.
 struct Dice: Sendable {
     var state: UInt64
@@ -439,6 +478,8 @@ public struct MoodEngine: Sendable {
     private var held = Held.none
     private var dice: Dice
     private var crossEntries: [TimeInterval] = []
+    /// Pokes in a row, each within `crossWindow` of the one before.
+    private var pokeStreak = 0
     private var isCrossed = false
     private var dwellStart: TimeInterval?
     private var lastSeen: [Mood: TimeInterval] = [:]
@@ -681,16 +722,17 @@ public struct MoodEngine: Sendable {
         return true
     }
 
-    /// What a poke between the eyes gets, by how many came just before.
-    private mutating func answerPoke(_ count: Int, now: TimeInterval) {
+    /// What a poke between the eyes gets. The streak picks the answer, so it keeps changing at any
+    /// pace; only many pokes in a short while annoy.
+    private mutating func answerPoke(now: TimeInterval) {
         let aside: (Mood, TimeInterval) = (.aside, tuning.asideDuration)
-        if count >= tuning.annoyedAtPokes, sulk(rank: 2, now: now) {
+        if crossEntries.count >= tuning.annoyedAtPokes, sulk(rank: 2, now: now) {
             crossEntries.removeAll()
             return
         }
         // A grudge runs its course: poking them more does not make it longer.
         if script.first.map({ $0.mood == .annoyed || $0.mood == .sulking }) ?? false { return }
-        switch (count - tuning.crossCount) % 4 {
+        switch (pokeStreak - tuning.crossCount) % 4 {
         case 0: play([(dice.chance(tuning.rareChance) ? .winking : .laughing, 0.9)], rank: 2, now: now)
         case 1: play([(.happy, 1.4)], rank: 2, now: now)
         case 2: play([(.crossEyed, 0.9), aside], rank: 2, now: now)
@@ -735,10 +777,12 @@ public struct MoodEngine: Sendable {
         }
         guard gap < tuning.crossRadius else { return }
         isCrossed = true
+        let again = crossEntries.last.map { now - $0 <= tuning.crossWindow } ?? false
+        pokeStreak = again ? pokeStreak + 1 : 1
         crossEntries.removeAll { now - $0 > tuning.crossWindow }
         crossEntries.append(now)
         guard rank < 3 else { return }
-        if crossEntries.count >= tuning.crossCount { answerPoke(crossEntries.count, now: now) }
+        if pokeStreak >= tuning.crossCount { answerPoke(now: now) }
     }
 
     private mutating func noteCover(pointer: CGPoint, eyes: CGPoint, now: TimeInterval) {

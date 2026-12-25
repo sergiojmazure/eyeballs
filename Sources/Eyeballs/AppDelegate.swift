@@ -11,19 +11,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// How many gestures arrived, for the self-test.
     var counts = (taps: 0, menus: 0, tickles: 0)
     private var timer: Timer?
-    private var lastMove = Date()
-    private var isFast = false
+    private var timerRate: Pace.Rate?
+    private var pace = Pace()
     private var moods = MoodEngine()
     private var blinker = Blinker()
     private var poses = EyePoses.open
-    /// The last place a mood sent the pupils, how much of it is showing, and when it began.
+    /// Where the mood sends the pupils, and since when.
     private var gazeStyle = GazeStyle.follow
-    private var gazeAmount: CGFloat = 0
     private var gazeStart: TimeInterval = 0
     private var lastTick: TimeInterval?
     private let loginItem = NSMenuItem(title: "Abrir al iniciar sesión", action: #selector(toggleLogin), keyEquivalent: "")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let environment = ProcessInfo.processInfo.environment
+        let isCheck = environment["EYEBALLS_SELFTEST"] != nil || environment["EYEBALLS_REPORT"] != nil
+        if !isCheck, !becomeTheOnlyCopy() {
+            NSApp.terminate(nil)
+            return
+        }
         // A new item goes to the far left of the others, where a MacBook's notch can hide it.
         // Until the user drags it somewhere, ask for a place near the clock instead.
         let positionKey = "NSStatusItem Preferred Position Eyeballs"
@@ -43,12 +48,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         statusItem = item
         connectGestures()
-        setRate(fast: true)
-        if ProcessInfo.processInfo.environment["EYEBALLS_SELFTEST"] != nil {
+        startTimer()
+        if environment["EYEBALLS_SELFTEST"] != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.runSelfTest() }
         }
         // EYEBALLS_REPORT=1 prints where the eyes landed, to check a build without looking at the screen.
-        if ProcessInfo.processInfo.environment["EYEBALLS_REPORT"] != nil {
+        if environment["EYEBALLS_REPORT"] != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
                 let window = self?.statusItem?.button?.window
                 let screen = window?.screen
@@ -58,6 +63,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 exit(0)
             }
         }
+    }
+
+    /// Two copies of the app, say one in each Applications folder, must not put four eyes in the
+    /// menu bar. The one opened last stays. Returns false when this copy is the one to go.
+    private func becomeTheOnlyCopy() -> Bool {
+        guard let id = Bundle.main.bundleIdentifier else { return true }
+        func order(_ app: NSRunningApplication) -> (Date, pid_t) { (app.launchDate ?? .distantPast, app.processIdentifier) }
+        let me = NSRunningApplication.current
+        let others = NSRunningApplication.runningApplications(withBundleIdentifier: id)
+            .filter { $0.processIdentifier != me.processIdentifier && !$0.isTerminated }
+        // Both copies apply the same order, so they can never close each other.
+        if others.contains(where: { order($0) > order(me) }) { return false }
+        for other in others { other.terminate() }
+        return true
     }
 
     private func makeMenu() -> NSMenu {
@@ -79,19 +98,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard let self else { return }
             counts.taps += 1
             moods.tap(now: ProcessInfo.processInfo.systemUptime)
-            setRate(fast: true)
+            wake()
         }
         eyes.onTickle = { [weak self] in
             guard let self else { return }
             counts.tickles += 1
             moods.tickle(now: ProcessInfo.processInfo.systemUptime)
-            setRate(fast: true)
+            wake()
         }
         eyes.onTempt = { [weak self] tempted in
             guard let self else { return }
             isTempted = tempted
             moods.tempt(tempted, now: ProcessInfo.processInfo.systemUptime)
-            setRate(fast: true)
+            wake()
         }
         eyes.onMenu = { [weak self] in self?.openMenu() }
     }
@@ -107,14 +126,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: Following the pointer
 
-    /// Reads the pointer 60 times a second while it moves or the eyes
-    /// animate, and 8 times a second after two seconds of rest. `NSEvent.mouseLocation` needs no
-    /// permission, unlike an event tap.
-    private func setRate(fast: Bool) {
-        guard timer == nil || fast != isFast else { return }
-        isFast = fast
+    private func wake() {
+        pace.wake(now: ProcessInfo.processInfo.systemUptime)
+        startTimer()
+    }
+
+    /// Reads the pointer as often as `pace` asks. `NSEvent.mouseLocation` needs no permission,
+    /// unlike an event tap.
+    private func startTimer() {
+        guard timer == nil || pace.rate != timerRate else { return }
+        timerRate = pace.rate
         timer?.invalidate()
-        let interval = fast ? 1.0 / 60 : 1.0 / 8
+        let interval = pace.rate.interval
         let new = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -130,6 +153,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // A long gap (the Mac slept) must not turn into one huge animation step.
         let dt = min(now - (lastTick ?? now), 0.1)
         lastTick = now
+        // Without a window there are no eyes to look from, and nothing to draw.
+        guard let center = eyes.centerOnScreen else {
+            pace.note(step: nil, animating: false, asleep: false, now: now)
+            startTimer()
+            return
+        }
 
         // A drag that ends, or leaves, without the view hearing of it must not leave the eyes staring.
         if isTempted, NSEvent.pressedMouseButtons == 0 || eyes.frameOnScreen?.insetBy(dx: -6, dy: -6).contains(pointer) != true {
@@ -138,35 +167,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         // Like the pointer's place, the modifier keys can be read without any permission.
         let mood = moods.update(
-            pointer: pointer, eyes: eyes.centerOnScreen ?? pointer, now: now,
+            pointer: pointer, eyes: center, now: now,
             optionHeld: NSEvent.modifierFlags.contains(.option))
         poses = poses.approaching(mood.poses, dt: dt)
         var shown = poses
-        if mood.blinks {
+        // A blink that already began runs to its end, or the lids would jump open.
+        if mood.blinks || blinker.isBlinking {
             shown = poses.blinking(blinker.closure(at: now))
         } else {
             blinker.rest(at: now)
         }
 
-        // Ease the pupils toward wherever the mood sends them, and back to the pointer after.
-        if mood.gaze != .follow, mood.gaze != gazeStyle || gazeAmount == 0 {
+        if mood.gaze != gazeStyle {
             gazeStyle = mood.gaze
             gazeStart = now
         }
-        let target: CGFloat = mood.gaze == .follow ? 0 : 1
-        gazeAmount += (target - gazeAmount) * CGFloat(1 - exp(-dt / 0.15))
-        if abs(target - gazeAmount) < 0.01 { gazeAmount = target }
-
-        let changed = eyes.show(
-            pointer: pointer, poses: shown,
-            style: gazeStyle, styleAmount: gazeAmount, styleElapsed: now - gazeStart,
+        let step = eyes.show(
+            pointer: pointer, poses: shown, style: gazeStyle, styleElapsed: now - gazeStart, dt: dt,
             lift: Gaze.tremble(amplitude: mood.tremble, elapsed: now), tears: mood.sheddingTears ? now : nil)
-        if changed || blinker.isBlinking || poses != mood.poses || gazeAmount != target {
-            lastMove = Date()
-            setRate(fast: true)
-        } else if isFast, Date().timeIntervalSince(lastMove) > 2 {
-            setRate(fast: false)
-        }
+        let animating = blinker.isBlinking || poses != mood.poses || eyes.isEasing
+            || mood.gaze == .spin || mood.tremble > 0 || mood.sheddingTears
+        pace.note(step: step, animating: animating, asleep: mood == .asleep, now: now)
+        startTimer()
     }
 
     // MARK: Menu
@@ -175,7 +197,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) {
         counts.menus += 1
         moods.wink(now: ProcessInfo.processInfo.systemUptime)
-        setRate(fast: true)
+        wake()
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -185,13 +207,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func toggleLogin() {
         let service = SMAppService.mainApp
         do {
-            if service.status == .enabled { try service.unregister() } else { try service.register() }
+            switch service.status {
+            case .enabled: try service.unregister()
+            // Switched off in System Settings: only the user can switch it back on, and there.
+            case .requiresApproval: break
+            default: try service.register()
+            }
         } catch {
             let alert = NSAlert()
             alert.messageText = "No se pudo cambiar «Abrir al iniciar sesión»"
             alert.informativeText = error.localizedDescription
             NSApp.activate()
             alert.runModal()
+            return
         }
+        guard service.status == .requiresApproval else { return }
+        let alert = NSAlert()
+        alert.messageText = "macOS tiene desactivado el inicio de Eyeballs"
+        alert.informativeText = "Actívalo en Ajustes del Sistema › General › Ítems de inicio y extensiones."
+        alert.addButton(withTitle: "Abrir Ajustes")
+        alert.addButton(withTitle: "Cancelar")
+        NSApp.activate()
+        if alert.runModal() == .alertFirstButtonReturn { SMAppService.openSystemSettingsLoginItems() }
     }
 }
