@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>Eyeballs</title>
+        <item>
+            <title>0.5</title>
+            <pubDate>Thu, 24 Dec 2026 21:30:35 -0500</pubDate>
+            <sparkle:version>202612242130</sparkle:version>
+            <sparkle:shortVersionString>0.5</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+<h3>Eyeballs 0.5</h3>
+<ul>
+    <li><b>Se actualiza sola</b>: una vez al día busca si hay una versión nueva y te la ofrece. Ya no hace falta volver a la web.</li>
+    <li><b>Acerca de Eyeballs</b>: en el menú del clic derecho, con la versión que tienes y el botón «Buscar actualizaciones».</li>
+</ul>
+            ]]></description>
+            <enclosure url="https://github.com/sergiojmazure/eyeballs/releases/download/v0.5/Eyeballs-0.5.zip" type="application/octet-stream" sparkle:edSignature="KIUGj0R93lKxBSSXCHk6edXrIcUgxHo4Z6xbi+4Co7VZC4fydzwtZJ5BSJigj0b8b/53BmR7F+zk6pyuhIIJDA==" length="2639562"/>
+        </item>
+    </channel>
+</rss>
