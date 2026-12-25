@@ -19,7 +19,7 @@ Ninguna. Solo una preferencia: abrir al iniciar sesión (sí/no).
 
 ## Shape
 Solo barra de menús (sin ventana ni icono en el Dock), macOS 26 o posterior.
-Sin datos. Funciona sin conexión. Sin cuentas.
+Sin datos. Funciona sin conexión; solo la usa para buscar versiones nuevas (desde la 0.5). Sin cuentas.
 Clic en los ojos: juegan. Clic derecho, Control-clic o pulsación larga: menú con «Abrir al iniciar sesión» y «Salir».
 
 ## System hooks

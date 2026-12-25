@@ -58,6 +58,28 @@ extension AppDelegate {
         check("the scroll wheel tickles", counts.tickles == before.tickles + 1)
 
         check("the eyes take drags", !eyes.registeredDraggedTypes.isEmpty)
+
+        showAbout()
+        check("the About window opens", about.isVisible)
+        about.cancelOperation(nil)
+        check("Escape closes the About window", !about.isVisible)
         exit(failures == 0 ? 0 : 1)
+    }
+
+    /// EYEBALLS_UPDATETEST=1: looks for an update and presses the button a person would press in each
+    /// window Sparkle opens, until the new version replaces this one. For tools/test_update.sh.
+    func runUpdateTest() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.updater.check() }
+        let timer = Timer(timeInterval: 1, repeats: true) { _ in
+            MainActor.assumeIsolated {
+                for window in NSApp.windows where window.isVisible {
+                    guard let cell = window.defaultButtonCell, cell.isEnabled, let button = cell.controlView as? NSButton else { continue }
+                    print("updatetest: «\(window.title)» → «\(button.title)»")
+                    fflush(stdout)
+                    button.performClick(nil)
+                }
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
     }
 }

@@ -46,9 +46,17 @@ se abre con doble clic.
 - Los ojos siguen al puntero sin hacer nada más. No piden ningún permiso.
 - Parpadean solos y a veces reaccionan a cómo mueve el ratón: un tirón brusco, vueltas, acercarse muy despacio o dejarlo quieto un buen rato.
 - Se puede jugar con ellos. Pruebe a hacerles clic, una vez o muchas; a pasarles la rueda del ratón por encima; a dejar el puntero sobre uno de los dos; a llegar deprisa y frenar encima; a pasearles un archivo por delante; a ir despacio de un ojo al otro, o a pulsar la tecla Opción con el puntero cerca. No siempre responden lo mismo.
-- **El menú se abre con clic derecho** sobre los ojos. También con Control y clic, o manteniendo pulsado. Desde ahí se elige **Abrir al iniciar sesión** o **Salir de Eyeballs**.
+- **El menú se abre con clic derecho** sobre los ojos. También con Control y clic, o manteniendo pulsado. Desde ahí se elige **Acerca de Eyeballs**, **Abrir al iniciar sesión** o **Salir de Eyeballs**.
 - Para cambiarlos de sitio en la barra, mantenga pulsada la tecla Comando y
   arrástrelos.
+
+## 4. Actualizarla
+
+Desde la versión 0.5, Eyeballs se actualiza sola: una vez al día mira si hay
+una versión nueva y la ofrece. No hace falta volver a descargar el DMG ni
+repetir el paso 2. Para buscarla en el momento, abra **Acerca de Eyeballs**
+en el menú y pulse **Buscar actualizaciones**. Ahí mismo se puede quitar la
+búsqueda automática.
 
 ## Desinstalar
 

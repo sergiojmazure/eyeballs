@@ -250,6 +250,20 @@ Acceptance:
 - [manual] Se nota con el uso.
 Status: done (falta la comprobación [manual])
 
+### S-027 Las versiones nuevas llegan solas
+Como usuario, recibo las versiones nuevas sin volver a la web, y puedo buscarlas cuando quiera.
+Acceptance:
+- [self] El menú tiene «Acerca de Eyeballs», que abre una ventana con la versión; Escape la cierra.
+- [snap] La ventana en claro, en oscuro y con una versión nueva esperando.
+- [self] `tools/test_update.sh`: una copia antigua encuentra la nueva, comprueba su firma, la instala y se vuelve a abrir, firmada ad hoc y con certificado. Con `TAMPER=1`, un archivo alterado se rechaza.
+- [manual] Con la 0.5 instalada desde la web en otro Mac, llega la siguiente versión.
+UX:
+- Flow: clic derecho > Acerca de Eyeballs -> Buscar actualizaciones -> Instalar -> se vuelve a abrir. Escape o Comando-W cierran.
+- Surface: ventana propia, la de costumbre en macOS para «Acerca de».
+- States: sin novedades, solo la versión; con una versión esperando, «Ya está lista la versión 0.6.», el botón dice «Actualizar…» y el menú lleva un distintivo. Los errores los explica Sparkle.
+- Access: Retorno pulsa el botón; VoiceOver lee los mismos textos.
+Status: done (falta la comprobación [manual])
+
 ## Later
 
 ## Dropped

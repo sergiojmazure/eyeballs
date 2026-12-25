@@ -20,6 +20,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var gazeStyle = GazeStyle.follow
     private var gazeStart: TimeInterval = 0
     private var lastTick: TimeInterval?
+    let updater = Updater()
+    private(set) lazy var about = AboutWindow(updater: updater)
+    private let aboutItem = NSMenuItem(title: "Acerca de Eyeballs", action: #selector(showAbout), keyEquivalent: "")
     private let loginItem = NSMenuItem(title: "Abrir al iniciar sesión", action: #selector(toggleLogin), keyEquivalent: "")
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -49,6 +52,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem = item
         connectGestures()
         startTimer()
+        updater.onChange = { [weak self] in self?.about.refresh() }
+        if !isCheck { updater.start() }
+        if environment["EYEBALLS_UPDATETEST"] != nil { runUpdateTest() }
         if environment["EYEBALLS_SELFTEST"] != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.runSelfTest() }
         }
@@ -82,6 +88,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
         menu.delegate = self
+        aboutItem.target = self
+        menu.addItem(aboutItem)
+        menu.addItem(.separator())
         loginItem.target = self
         menu.addItem(loginItem)
         menu.addItem(.separator())
@@ -202,7 +211,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        aboutItem.badge = updater.available == nil ? nil : .updates(count: 1)
     }
+
+    @objc func showAbout() { about.open() }
 
     @objc private func toggleLogin() {
         let service = SMAppService.mainApp

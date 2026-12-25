@@ -22,9 +22,13 @@ Los ojos responden a lo que se les hace, y no siempre lo mismo: si se insiste se
 
 También reaccionan a cómo se mueve el ratón por la pantalla: un tirón rápido, agitarlo, dar vueltas, acercarse muy despacio o dejarlo quieto un buen rato.
 
-El menú, con «Abrir al iniciar sesión» y «Salir de Eyeballs», se abre con **clic derecho** sobre los ojos. También con Control y clic, o manteniendo pulsado.
+El menú, con «Acerca de Eyeballs», «Abrir al iniciar sesión» y «Salir de Eyeballs», se abre con **clic derecho** sobre los ojos. También con Control y clic, o manteniendo pulsado.
 
-No pide ningún permiso, no guarda datos y no usa la red.
+No pide ningún permiso y no guarda datos.
+
+## Actualizaciones
+
+Una vez al día, Eyeballs mira si hay una versión nueva y la ofrece ([Sparkle](https://sparkle-project.org)). Es lo único para lo que usa la red: lee la lista pública [appcast.xml](appcast.xml) de este repositorio y no envía ningún dato del usuario. Se puede buscar a mano, o quitar la búsqueda automática, en «Acerca de Eyeballs».
 
 ## Instalar
 
@@ -56,7 +60,13 @@ Genera las hojas de poses en `/tmp/Eyeballs-shots/`, sobre barra clara y oscura.
 tools/make_dmg.sh
 ```
 
-Genera `dist/Eyeballs-<versión>.dmg`, universal (Apple silicon e Intel) y con las instrucciones de instalación dentro.
+Genera `dist/Eyeballs-<versión>.dmg`, universal (Apple silicon e Intel) y con las instrucciones de instalación dentro, y el `.zip` con el que se actualizan las copias instaladas.
+
+```bash
+tools/test_update.sh
+```
+
+Hace una actualización de verdad en una copia aparte, con ese `.zip` servido desde el propio Mac.
 
 ## Cómo está hecho
 

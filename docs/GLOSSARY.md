@@ -4,6 +4,10 @@
 - **Puntero**: la flecha del ratón.
 - **Abrir al iniciar sesión**: nombre que usa macOS para el arranque automático.
 - **Salir de Eyeballs**: cerrar la app.
+- **Acerca de Eyeballs**: la ventana con la versión instalada. Es el único sitio desde el que se buscan actualizaciones.
+- **Buscar actualizaciones**: mirar si hay una versión nueva. Nunca «comprobar» ni «verificar».
+- **Buscar automáticamente**: hacerlo una vez al día sin que nadie lo pida.
+- **Novedades**: lo que cambia en una versión, contado a quien la usa (`docs/novedades/`).
 - **Asombro**: ojos más abiertos tras un tirón rápido del ratón.
 - **Enfado**: ceño fruncido cuando se les molesta sin parar: al sexto pinchazo seguido entre los ojos o al quinto toque. Antes responden con buen humor.
 - **Suficiencia**: párpados entornados cuando se agita el ratón.

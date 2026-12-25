@@ -3,7 +3,8 @@ import EyeballsKit
 
 /// APP_SNAPSHOT=<folder>: writes ojos-claro.png and ojos-oscuro.png, a sheet
 /// of the eyes looking at pointers in different places and in every
-/// expression, then quits.
+/// expression, and the About window as acerca-claro.png and acerca-oscuro.png
+/// (with a new version waiting in acerca-nueva.png), then quits.
 enum Snapshot {
     private static let down = CGVector(dx: -120, dy: -400)
     private static let onLeftEye = CGVector(dx: -9.5, dy: 0)
@@ -69,6 +70,21 @@ enum Snapshot {
         try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
         write(dark: false, to: folder + "/ojos-claro.png")
         write(dark: true, to: folder + "/ojos-oscuro.png")
+        writeAbout(.aqua, to: folder + "/acerca-claro.png")
+        writeAbout(.darkAqua, to: folder + "/acerca-oscuro.png")
+        writeAbout(.aqua, available: "0.6", to: folder + "/acerca-nueva.png")
+    }
+
+    private static func writeAbout(_ appearance: NSAppearance.Name, available: String? = nil, to path: String) {
+        // The window asks the app for its icon, so there has to be one.
+        NSApplication.shared.appearance = NSAppearance(named: appearance)
+        let window = AboutWindow(updater: Updater(available: available))
+        window.backgroundColor = .windowBackgroundColor
+        guard let view = window.contentView?.superview else { return }
+        view.layoutSubtreeIfNeeded()
+        guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+        view.cacheDisplay(in: view.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
     }
 
     private static func write(dark: Bool, to path: String) {
